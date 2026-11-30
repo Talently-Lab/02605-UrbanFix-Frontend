@@ -61,6 +61,7 @@ const toUser = (user) => ({
   id: user.id,
   name: user.name,
   email: user.email,
+  phone: user.phone ?? null,
   role: user.role,
   accountStatus: user.accountStatus ?? 'ACTIVE',
   technician: user.technician
@@ -71,6 +72,8 @@ const toUser = (user) => ({
         neighborhoods: barriosDe(user.technician),
       }
     : null,
+  lastLoginAt: user.lastLoginAt ?? null,
+  isTestUser: false,
 })
 
 const errorDeValidacion = (field, detail) =>
@@ -98,8 +101,8 @@ export async function register({ role, name, email, password, phone, specialties
     role,
     accountStatus: 'ACTIVE',
     createdAt: new Date().toISOString(),
-    // Solo el cliente tiene teléfono (contrato, bloque 1C).
-    phone: role === ROLES.CLIENTE ? phone : null,
+    // Cliente y técnico tienen teléfono; el Admin no (contrato, bloque 1C).
+    phone,
     technician:
       role === ROLES.TECNICO ? { id, approvalStatus: ESTADOS_TECNICO.PENDIENTE, specialties, neighborhoodIds } : null,
   }
@@ -110,16 +113,21 @@ export async function register({ role, name, email, password, phone, specialties
 // Simula POST /auth/login.
 export async function login(email, password) {
   await wait()
-  const user = readUsers().find((u) => u.email === email && u.password === password)
+  const users = readUsers()
+  const user = users.find((u) => u.email === email && u.password === password)
   if (!user) {
     throw new ApiError({ type: PROBLEMAS.CREDENCIALES, status: 401, detail: MENSAJES.credencialesInvalidas })
   }
-  return {
+  // La respuesta trae el login anterior (null si es el primero) y se guarda el actual (contrato, bloque 4).
+  const respuesta = {
     accessToken: `${TOKEN_PREFIX}${user.id}`,
     tokenType: 'Bearer',
     expiresIn: TOKEN_DURATION_S,
     user: toUser(user),
   }
+  user.lastLoginAt = new Date().toISOString()
+  saveUsers(users)
+  return respuesta
 }
 
 // Simula GET /usuarios/me: devuelve el usuario dueño del token guardado.

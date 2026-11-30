@@ -143,7 +143,7 @@ export default function Registro() {
             name="phone"
             type="tel"
             autoComplete="tel"
-            placeholder="Ej.: 11 5555-0000"
+            placeholder="Ej.: 11 6400 4700"
             value={values.phone}
             onChange={handleChange}
             error={errors.phone}

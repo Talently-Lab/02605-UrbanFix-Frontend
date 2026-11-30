@@ -159,7 +159,9 @@ function SinSolicitudes() {
 
 function ConSolicitudes({ solicitudes }) {
   const aceptada = solicitudes.find((s) => s.status === ESTADOS_SOLICITUD.ACEPTADA)
-  const pendiente = solicitudes.find((s) => s.status === ESTADOS_SOLICITUD.PENDIENTE && s.offer)
+  // PENDIENTE (Backend): GET /solicitudes/mias no trae la oferta, así que este aviso no aparece con la API.
+  // Se pidió sumar el vencimiento de la oferta (sin el nombre del técnico, por RN-015).
+  const pendiente = solicitudes.find((s) => s.status === ESTADOS_SOLICITUD.PENDIENTE && s.offer?.expiresAt)
   const recientes = [...solicitudes].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, RECIENTES)
   const resumen = ESTADOS_RESUMEN.map((estado) => ({
     estado,
@@ -189,9 +191,8 @@ function ConSolicitudes({ solicitudes }) {
           <aside className="flex flex-col gap-2 rounded-xl border border-surface-200 bg-surface-100 px-5 py-6 lg:p-5">
             <h2 className="text-h5 text-ink">Una solicitud sigue pendiente</h2>
             <p className="text-body text-ink-muted">
-              {pendiente.offer.technicianName} tiene hasta el {formatFechaHora(pendiente.offer.expiresAt)} para
-              responder tu solicitud de {getEspecialidadLabel(pendiente.category).toLowerCase()}. Si no responde, vas a
-              poder elegir otro técnico.
+              El técnico tiene hasta el {formatFechaHora(pendiente.offer.expiresAt)} para responder tu solicitud de{' '}
+              {getEspecialidadLabel(pendiente.category).toLowerCase()}. Si no responde, vas a poder elegir otro técnico.
             </p>
           </aside>
         )}
@@ -295,5 +296,5 @@ function ListaRecientes({ solicitudes }) {
   )
 }
 
-// Asignado, o el que tiene la oferta mientras está pendiente.
-const nombreTecnico = (s) => s.technicianName ?? s.offer?.technicianName ?? 'Sin técnico'
+// El nombre llega recién cuando el técnico acepta (RN-015).
+const nombreTecnico = (s) => s.technicianName ?? 'Sin técnico'

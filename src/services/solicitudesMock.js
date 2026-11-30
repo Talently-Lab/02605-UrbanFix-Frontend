@@ -40,8 +40,8 @@ const ofertaVigente = (s) =>
   s.offer?.status === 'PENDING' &&
   s.offer.expiresAt > new Date().toISOString()
 
-// Simula GET /solicitudes/mias: las solicitudes del cliente autenticado (bloque 10).
-// `offer` (solo si está vigente) lo confirmó Backend el 22/11: todavía no figura en el contrato.
+// Simula GET /solicitudes/mias: las solicitudes del cliente autenticado (bloque 10). Sin datos de la oferta:
+// el nombre del técnico recién se ve cuando acepta (RN-015 y RN-032).
 export async function getMisSolicitudes() {
   await wait()
   const clientId = getCurrentUserId()
@@ -53,7 +53,6 @@ export async function getMisSolicitudes() {
       technicianName: s.technicianName,
       createdAt: s.createdAt,
       acceptedAt: s.acceptedAt ?? null,
-      offer: ofertaVigente(s) ? { technicianName: s.offer.technicianName, expiresAt: s.offer.expiresAt } : null,
     }))
 }
 

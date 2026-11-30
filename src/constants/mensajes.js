@@ -5,7 +5,8 @@ export const MENSAJES = {
   passwordCorta: 'La contraseña debe tener al menos 8 caracteres.',
   rolObligatorio: 'Elegí si te registrás como cliente o como técnico.',
   rolInvalido: 'El rol elegido no es válido.',
-  telefonoInvalido: 'Ingresá un teléfono válido, con código de área.',
+  telefonoInvalido:
+    'Ingresá el código de área sin el 0 y el número sin el 15: son 10 dígitos, por ejemplo 11 6400 4700.',
   barrioInvalido: 'Elegí un barrio de CABA de la lista.',
   especialidadesObligatorias: 'Elegí al menos una especialidad.',
   barriosObligatorios: 'Elegí al menos un barrio donde trabajás.',

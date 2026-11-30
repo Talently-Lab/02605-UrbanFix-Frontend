@@ -1,11 +1,12 @@
 import { buscarBarrio } from '../constants/barrios.js'
 import { MATRICULAS } from '../constants/especialidades.js'
 import { MENSAJES } from '../constants/mensajes.js'
+import { telefonoNacional } from './formato.js'
 import { ROLES } from '../router/roles.js'
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PASSWORD_MIN = 8
-const TELEFONO_MIN_DIGITOS = 8 // Número de CABA o celular, con código de área.
+const TELEFONO_DIGITOS = 10 // Código de área sin 0 + número sin 15 (contrato, bloque 2).
 
 // Cada validador devuelve { campo: mensaje }; objeto vacío = formulario válido.
 export function validarLogin({ email, password }) {
@@ -25,7 +26,7 @@ export function validarRegistro(values) {
   if (!email.trim()) errors.email = MENSAJES.campoObligatorio
   else if (!EMAIL_REGEX.test(email.trim())) errors.email = MENSAJES.emailInvalido
   if (!phone.trim()) errors.phone = MENSAJES.campoObligatorio
-  else if (phone.replace(/\D/g, '').length < TELEFONO_MIN_DIGITOS) errors.phone = MENSAJES.telefonoInvalido
+  else if (telefonoNacional(phone).length !== TELEFONO_DIGITOS) errors.phone = MENSAJES.telefonoInvalido
   if (!password) errors.password = MENSAJES.campoObligatorio
   else if (password.length < PASSWORD_MIN) errors.password = MENSAJES.passwordCorta
 

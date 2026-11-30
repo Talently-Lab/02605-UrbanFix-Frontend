@@ -10,11 +10,17 @@ import { normalizarEmail, telefonoInternacional } from '../utils/formato.js'
 const AuthContext = createContext(null)
 
 // Arma el body de POST /auth/register según el rol (contrato, bloques 2 y 3).
-// PENDIENTE (respuesta de Backend): el formulario todavía pide el barrio del cliente y el teléfono del técnico,
-// pero el contrato no los acepta y rechaza los campos de más, así que no se envían.
+// El teléfono es obligatorio para los dos roles. PENDIENTE (matriz de reglas): el formulario todavía pide
+// el barrio del cliente, pero el contrato no lo acepta y rechaza los campos de más, así que no se envía.
 async function armarRegistro({ role, name, email, password, phone, specialties, licenses, neighborhoods }) {
-  const comunes = { name: name.trim(), email: normalizarEmail(email), password, role }
-  if (role === ROLES.CLIENTE) return { ...comunes, phone: telefonoInternacional(phone) }
+  const comunes = {
+    name: name.trim(),
+    email: normalizarEmail(email),
+    password,
+    role,
+    phone: telefonoInternacional(phone),
+  }
+  if (role === ROLES.CLIENTE) return comunes
   if (role === ROLES.TECNICO) {
     const barrios = await getBarrios()
     return {
