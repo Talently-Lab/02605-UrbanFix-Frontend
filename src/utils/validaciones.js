@@ -48,3 +48,20 @@ export function validarRegistro(values) {
   if (!terms) errors.terms = MENSAJES.terminosObligatorios
   return errors
 }
+
+export const DESCRIPCION_MIN = 20
+export const DESCRIPCION_MAX = 500
+
+// Detalles de "Crear solicitud" (contrato, bloque 9A). Piso, depto, indicaciones y horario son opcionales.
+export function validarSolicitud({ category, description, neighborhoodId, street, streetNumber }) {
+  const errors = {}
+  if (!category) errors.category = MENSAJES.oficioObligatorio
+  const largo = description.trim().length
+  if (largo === 0) errors.description = MENSAJES.descripcionObligatoria
+  else if (largo < DESCRIPCION_MIN) errors.description = MENSAJES.descripcionCorta
+  else if (largo > DESCRIPCION_MAX) errors.description = MENSAJES.descripcionLarga
+  if (!neighborhoodId) errors.neighborhoodId = MENSAJES.barrioObligatorio
+  if (!street.trim()) errors.street = MENSAJES.campoObligatorio
+  if (!streetNumber.trim()) errors.streetNumber = MENSAJES.campoObligatorio
+  return errors
+}

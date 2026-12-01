@@ -7,3 +7,12 @@ export const ESTADOS_SOLICITUD = {
   COMPLETADA: 'COMPLETED',
   CANCELADA: 'CANCELLED',
 }
+
+// Horario preferido (contrato, bloque 9A). Si no se elige, el backend usa ANY.
+export const HORARIOS = [
+  { value: 'MORNING', label: 'Mañana' },
+  { value: 'AFTERNOON', label: 'Tarde' },
+  { value: 'ANY', label: 'Me da lo mismo' },
+]
+
+export const getHorarioLabel = (value) => HORARIOS.find((h) => h.value === value)?.label ?? value

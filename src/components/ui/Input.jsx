@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { fieldClassName } from './fieldStyles.js'
+import { describedBy, fieldClassName } from './fieldStyles.js'
 import FormField from './FormField.jsx'
 
 function EyeIcon({ open }) {
@@ -21,21 +21,20 @@ function EyeIcon({ open }) {
   )
 }
 
-export default function Input({ label, name, error, type = 'text', className = '', ...props }) {
+export default function Input({ label, name, error, hint, type = 'text', className = '', alto = 'h-11', ...props }) {
   const [showPassword, setShowPassword] = useState(false)
-  const errorId = `${name}-error`
   const isPassword = type === 'password'
 
   return (
-    <FormField label={label} name={name} error={error} errorId={errorId} className={className}>
+    <FormField label={label} name={name} error={error} hint={hint} className={className}>
       <div className="relative">
         <input
           id={name}
           name={name}
           type={isPassword && showPassword ? 'text' : type}
           aria-invalid={Boolean(error)}
-          aria-describedby={error ? errorId : undefined}
-          className={`${fieldClassName(error)} h-11 ${isPassword ? 'pr-10' : ''}`}
+          aria-describedby={describedBy(name, error, hint)}
+          className={`${fieldClassName(error)} ${alto} ${isPassword ? 'pr-10' : ''}`}
           {...props}
         />
         {isPassword && (

@@ -203,6 +203,13 @@ function TrabajoActivo({ trabajo }) {
   )
 }
 
+// El horario preferido se muestra junto a la descripción (HU-020, RN-029). Es solo informativo.
+const HORARIO_PARA_TECNICO = {
+  MORNING: 'Prefiere a la mañana',
+  AFTERNOON: 'Prefiere a la tarde',
+  ANY: 'Cualquier horario',
+}
+
 // Celular: tarjetas que se tocan enteras. Escritorio: filas con el botón "Ver detalle".
 function ListaParaRevisar({ solicitudes }) {
   return (
@@ -217,14 +224,14 @@ function ListaParaRevisar({ solicitudes }) {
             >
               <span className="text-body font-semibold text-ink">{s.description}</span>
               <span className="text-body-sm text-ink-muted">
-                {s.neighborhoodName} · quedan {horas} h
+                {s.neighborhoodName} · {HORARIO_PARA_TECNICO[s.preferredTime]} · quedan {horas} h
               </span>
             </Link>
             <div className="hidden items-center justify-between gap-3 px-6 py-4 lg:flex">
               <div className="flex flex-col gap-1">
                 <span className="text-body font-semibold text-ink">{s.description}</span>
                 <span className="text-body-sm text-ink-muted">
-                  {s.neighborhoodName} · quedan {horas} h para responder
+                  {s.neighborhoodName} · {HORARIO_PARA_TECNICO[s.preferredTime]} · quedan {horas} h para responder
                 </span>
               </div>
               <ButtonLink to={`/solicitudes/${s.id}`} variant="secondary" className="shrink-0">

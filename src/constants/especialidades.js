@@ -28,3 +28,13 @@ export const listarEspecialidades = (codigos = []) => unirConY(codigos.map(getEs
 
 export const unirConY = (items) =>
   items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} y ${items.at(-1)}`
+
+// Texto debajo de los chips de "Crear solicitud" (Figma C2). Solo el de Electricidad está en el Figma;
+// los demás son provisorios hasta que UX/UI los defina.
+export const DESCRIPCION_SERVICIO = {
+  ELECTRICITY: 'Problemas de electricidad, enchufes, iluminación e instalaciones eléctricas.',
+  PLUMBING: 'Pérdidas de agua, canillas, inodoros, desagües y cañerías.',
+  GAS: 'Instalación y revisión de artefactos a gas, conexiones y pérdidas.',
+  MASONRY: 'Arreglos de paredes, revoques, pisos, humedad y pequeñas obras.',
+  LOCKSMITH: 'Aperturas de puertas y cambio de cerraduras o bombines.',
+}

@@ -1,11 +1,13 @@
 import { ArrowRight, Check, Plus } from 'lucide-react'
-import { Link } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router'
 import fotoHero from '../../assets/dashboard-hero.jpg'
 import CargaDatos from '../../components/dashboard/CargaDatos.jsx'
 import OficioSelector from '../../components/dashboard/OficioSelector.jsx'
 import ResumenEstados from '../../components/dashboard/ResumenEstados.jsx'
 import Seccion, { VerTodas } from '../../components/dashboard/Seccion.jsx'
 import EstadoBadge from '../../components/EstadoBadge.jsx'
+import Alert from '../../components/ui/Alert.jsx'
 import ButtonLink from '../../components/ui/ButtonLink.jsx'
 import { getEspecialidadLabel } from '../../constants/especialidades.js'
 import { ESTADOS_SOLICITUD } from '../../constants/solicitudes.js'
@@ -46,17 +48,32 @@ export default function DashboardCliente() {
   const { data, loading, error } = useAsync(getMisSolicitudes)
   const solicitudes = data ?? []
   const vacio = !loading && solicitudes.length === 0
+  const aviso = useAvisoDeNavegacion()
 
   return (
     <div className={`mx-auto flex max-w-260 flex-col gap-10 pb-20 lg:px-10 ${vacio ? 'lg:gap-8' : ''}`}>
       <Hero nombre={primerNombre(user.name)} />
       <div className="flex flex-col gap-10 px-4 lg:px-0">
+        {aviso && <Alert variant="success">{aviso}</Alert>}
         <CargaDatos loading={loading} error={error}>
           {vacio ? <SinSolicitudes /> : <ConSolicitudes solicitudes={solicitudes} />}
         </CargaDatos>
       </div>
     </div>
   )
+}
+
+// Aviso que deja otra pantalla al volver al panel (por ejemplo, "Tu solicitud quedó creada").
+// Se borra del historial para que no vuelva a aparecer al recargar.
+// PENDIENTE: el Figma lo muestra en C4 - Mis solicitudes; cuando exista esa pantalla, va ahí.
+function useAvisoDeNavegacion() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [aviso] = useState(location.state?.aviso ?? '')
+  useEffect(() => {
+    if (aviso) navigate(location.pathname, { replace: true, state: null })
+  }, [aviso, location.pathname, navigate])
+  return aviso
 }
 
 function Hero({ nombre }) {

@@ -1,6 +1,8 @@
+import { MENSAJES } from '../constants/mensajes.js'
 import { ESTADOS_SOLICITUD } from '../constants/solicitudes.js'
-import { ROLES } from '../router/roles.js'
-import { findUser, getCurrentUserId, wait } from './authMock.js'
+import { ESTADOS_TECNICO, ROLES } from '../router/roles.js'
+import { ApiError, PROBLEMAS } from './apiError.js'
+import { findUser, getCurrentUserId, getTecnicos, wait } from './authMock.js'
 import { BARRIOS_MOCK } from './catalogosService.js'
 
 // Placeholder: solicitudes simuladas en localStorage hasta tener la API.
@@ -102,6 +104,76 @@ export async function getTodasLasSolicitudes() {
       cancelledAt: s.cancelledAt ?? null,
     }
   })
+}
+
+// --- Creación de solicitudes (contrato, bloques 8 y 9) ---
+
+const ESTADOS_ACTIVOS = [ESTADOS_SOLICITUD.ACEPTADA, ESTADOS_SOLICITUD.EN_CURSO]
+const VIGENCIA_OFERTA_HORAS = 24
+
+// Técnicos aprobados y activos del oficio y el barrio, sin trabajos ACCEPTED o IN_PROGRESS (bloque 8).
+async function tecnicosDisponibles({ category, neighborhoodId }) {
+  const ocupados = readSolicitudes()
+    .filter((s) => ESTADOS_ACTIVOS.includes(s.status))
+    .map((s) => s.technicianId)
+  return (await getTecnicos()).filter(
+    (t) =>
+      t.approvalStatus === ESTADOS_TECNICO.APROBADO &&
+      t.accountStatus === 'ACTIVE' &&
+      t.specialties.some((e) => e.category === category) &&
+      t.neighborhoods.some((b) => b.id === neighborhoodId) &&
+      !ocupados.includes(t.id),
+  )
+}
+
+// Simula GET /tecnicos?category=&neighborhoodId= (getTecnicos ya simula la demora).
+// Sin nombre ni teléfono: el cliente los ve recién cuando el técnico acepta (RN-015 y RN-032).
+export async function buscarTecnicos({ category, neighborhoodId }) {
+  const tecnicos = await tecnicosDisponibles({ category, neighborhoodId })
+  return tecnicos.map(({ id, specialties, neighborhoods }) => ({
+    id,
+    specialties: specialties.map((e) => e.category),
+    neighborhoods,
+  }))
+}
+
+// Simula POST /solicitudes: crea la solicitud PENDING y la oferta al técnico elegido, que vence en 24 h (bloque 9).
+export async function crearSolicitud({ technicianId, neighborhoodId, preferredTime = 'ANY', ...campos }) {
+  const tecnico = (await tecnicosDisponibles({ category: campos.category, neighborhoodId })).find(
+    (t) => t.id === technicianId,
+  )
+  if (!tecnico) {
+    throw new ApiError({ type: PROBLEMAS.TECNICO_NO_DISPONIBLE, status: 409, detail: MENSAJES.tecnicoNoDisponible })
+  }
+
+  const ahora = new Date().toISOString()
+  const solicitud = {
+    id: crypto.randomUUID(),
+    clientId: getCurrentUserId(),
+    ...campos,
+    neighborhoodName: BARRIOS_MOCK.find((b) => b.id === neighborhoodId)?.name ?? null,
+    preferredTime,
+    status: ESTADOS_SOLICITUD.PENDIENTE,
+    technicianId: null,
+    technicianName: null,
+    createdAt: ahora,
+    offer: { ...oferta(tecnico.id, tecnico.name, VIGENCIA_OFERTA_HORAS), createdAt: ahora },
+  }
+  saveSolicitudes([...readSolicitudes(), solicitud])
+
+  const { id, status, createdAt, offer } = solicitud
+  return {
+    id,
+    status,
+    createdAt,
+    offer: {
+      id: offer.id,
+      technicianId: offer.technicianId,
+      status: offer.status,
+      createdAt,
+      expiresAt: offer.expiresAt,
+    },
+  }
 }
 
 // --- Datos de ejemplo (solo en desarrollo) ---

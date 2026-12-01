@@ -1,24 +1,25 @@
-import { fieldClassName } from './fieldStyles.js'
+import { describedBy, fieldClassName } from './fieldStyles.js'
 import FormField from './FormField.jsx'
 
 export default function Select({
   label,
   name,
   error,
+  hint,
   options,
   placeholder = 'Seleccioná una opción',
   className = '',
+  alto = 'h-11',
   ...props
 }) {
-  const errorId = `${name}-error`
   return (
-    <FormField label={label} name={name} error={error} errorId={errorId} className={className}>
+    <FormField label={label} name={name} error={error} hint={hint} className={className}>
       <select
         id={name}
         name={name}
         aria-invalid={Boolean(error)}
-        aria-describedby={error ? errorId : undefined}
-        className={`${fieldClassName(error)} h-11`}
+        aria-describedby={describedBy(name, error, hint)}
+        className={`${fieldClassName(error)} ${alto}`}
         {...props}
       >
         <option value="">{placeholder}</option>

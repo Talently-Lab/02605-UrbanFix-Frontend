@@ -7,6 +7,8 @@ export const PROBLEMAS = {
   CREDENCIALES: '/problems/invalid-credentials',
   SESION_INVALIDA: '/problems/invalid-token',
   NO_ENCONTRADO: '/problems/not-found',
+  // El técnico elegido dejó de estar disponible: hay que volver a elegir (contrato, errores 409).
+  TECNICO_NO_DISPONIBLE: '/problems/technician-not-eligible',
   ERROR_INTERNO: '/problems/internal-error',
 }
 

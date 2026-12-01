@@ -144,6 +144,7 @@ export default function Registro() {
             type="tel"
             autoComplete="tel"
             placeholder="Ej.: 11 6400 4700"
+            hint="Código de área sin el 0 y número sin el 15."
             value={values.phone}
             onChange={handleChange}
             error={errors.phone}
