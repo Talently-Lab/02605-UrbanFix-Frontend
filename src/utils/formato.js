@@ -9,7 +9,14 @@ export function telefonoNacional(telefono) {
   return digitos.replace(/^0/, '')
 }
 
+// La persona indica si su teléfono es celular o fijo, para guardar el prefijo correcto (pedido de Backend).
+export const TIPOS_TELEFONO = [
+  { value: 'MOBILE', label: 'Celular' },
+  { value: 'LANDLINE', label: 'Fijo' },
+]
+
 // El contrato pide el número argentino en formato internacional y sin normalizar: lo arma el front
-// (contrato, bloque 2). Se envía como celular (+54 9). El 15 no se puede sacar con seguridad, por eso
-// la validación pide escribir el número sin 15.
-export const telefonoInternacional = (telefono) => `+549${telefonoNacional(telefono)}`
+// (contrato, bloque 2). Celular: +54 9 + 10 dígitos. Fijo: +54 + 10 dígitos. El 15 no se puede sacar
+// con seguridad, por eso la validación pide escribir el número sin 15.
+export const telefonoInternacional = (telefono, tipo = 'MOBILE') =>
+  `${tipo === 'LANDLINE' ? '+54' : '+549'}${telefonoNacional(telefono)}`

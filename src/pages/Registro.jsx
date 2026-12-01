@@ -4,12 +4,14 @@ import BarriosSelector from '../components/registro/BarriosSelector.jsx'
 import EspecialidadesChips from '../components/registro/EspecialidadesChips.jsx'
 import Alert from '../components/ui/Alert.jsx'
 import Button from '../components/ui/Button.jsx'
+import ChipsSeleccion from '../components/ui/ChipsSeleccion.jsx'
 import Input from '../components/ui/Input.jsx'
 import { BARRIOS_CABA } from '../constants/barrios.js'
 import { MATRICULAS } from '../constants/especialidades.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { ROLES } from '../router/roles.js'
 import { guardarCredenciales } from '../utils/credenciales.js'
+import { TIPOS_TELEFONO } from '../utils/formato.js'
 import { validarRegistro } from '../utils/validaciones.js'
 
 const ROLE_OPTIONS = [
@@ -23,6 +25,7 @@ const INITIAL_VALUES = {
   name: '',
   email: '',
   phone: '',
+  phoneType: 'MOBILE',
   password: '',
   neighborhood: '',
   specialties: [],
@@ -79,6 +82,7 @@ export default function Registro() {
   }
 
   const isTecnico = values.role === ROLES.TECNICO
+  const esFijo = values.phoneType === 'LANDLINE'
 
   return (
     <div className="flex flex-col gap-4.5">
@@ -138,17 +142,26 @@ export default function Registro() {
             onChange={handleChange}
             error={errors.email}
           />
-          <Input
-            label="Teléfono"
-            name="phone"
-            type="tel"
-            autoComplete="tel"
-            placeholder="Ej.: 11 6400 4700"
-            hint="Código de área sin el 0 y número sin el 15."
-            value={values.phone}
-            onChange={handleChange}
-            error={errors.phone}
-          />
+          <fieldset className="flex flex-col gap-3">
+            <legend className="mb-1.5 text-label font-semibold text-ink">Teléfono</legend>
+            <ChipsSeleccion
+              name="phoneType"
+              options={TIPOS_TELEFONO}
+              value={values.phoneType}
+              onChange={handleChange}
+            />
+            <Input
+              label={<span className="sr-only">Número de teléfono</span>}
+              name="phone"
+              type="tel"
+              autoComplete="tel-national"
+              placeholder={esFijo ? 'Ej.: 11 4321 6543' : 'Ej.: 11 6400 4700'}
+              hint={esFijo ? 'Código de área sin el 0.' : 'Código de área sin el 0 y número sin el 15.'}
+              value={values.phone}
+              onChange={handleChange}
+              error={errors.phone}
+            />
+          </fieldset>
           <Input
             label="Contraseña"
             name="password"
