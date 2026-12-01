@@ -12,13 +12,13 @@ const AuthContext = createContext(null)
 // Arma el body de POST /auth/register según el rol (contrato, bloques 2 y 3).
 // El teléfono es obligatorio para los dos roles. PENDIENTE (matriz de reglas): el formulario todavía pide
 // el barrio del cliente, pero el contrato no lo acepta y rechaza los campos de más, así que no se envía.
-async function armarRegistro({ role, name, email, password, phone, specialties, licenses, neighborhoods }) {
+async function armarRegistro({ role, name, email, password, phone, phoneType, specialties, licenses, neighborhoods }) {
   const comunes = {
     name: name.trim(),
     email: normalizarEmail(email),
     password,
     role,
-    phone: telefonoInternacional(phone),
+    phone: telefonoInternacional(phone, phoneType),
   }
   if (role === ROLES.CLIENTE) return comunes
   if (role === ROLES.TECNICO) {
