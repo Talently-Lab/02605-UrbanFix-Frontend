@@ -176,9 +176,8 @@ function SinSolicitudes() {
 
 function ConSolicitudes({ solicitudes }) {
   const aceptada = solicitudes.find((s) => s.status === ESTADOS_SOLICITUD.ACEPTADA)
-  // PENDIENTE (Backend): GET /solicitudes/mias no trae la oferta, así que este aviso no aparece con la API.
-  // Se pidió sumar el vencimiento de la oferta (sin el nombre del técnico, por RN-015).
-  const pendiente = solicitudes.find((s) => s.status === ESTADOS_SOLICITUD.PENDIENTE && s.offer?.expiresAt)
+  // Solicitud con una oferta vigente: `offerExpiresAt` llega en el Sprint 6 (propuesta de Backend).
+  const pendiente = solicitudes.find((s) => s.status === ESTADOS_SOLICITUD.PENDIENTE && s.offerExpiresAt)
   const recientes = [...solicitudes].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, RECIENTES)
   const resumen = ESTADOS_RESUMEN.map((estado) => ({
     estado,
@@ -208,7 +207,7 @@ function ConSolicitudes({ solicitudes }) {
           <aside className="flex flex-col gap-2 rounded-xl border border-surface-200 bg-surface-100 px-5 py-6 lg:p-5">
             <h2 className="text-h5 text-ink">Una solicitud sigue pendiente</h2>
             <p className="text-body text-ink-muted">
-              El técnico tiene hasta el {formatFechaHora(pendiente.offer.expiresAt)} para responder tu solicitud de{' '}
+              El técnico tiene hasta el {formatFechaHora(pendiente.offerExpiresAt)} para responder tu solicitud de{' '}
               {getEspecialidadLabel(pendiente.category).toLowerCase()}. Si no responde, vas a poder elegir otro técnico.
             </p>
           </aside>

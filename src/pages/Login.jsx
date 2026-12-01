@@ -14,7 +14,9 @@ export default function Login() {
   const location = useLocation()
   const from = location.state?.from?.pathname ?? '/panel'
 
-  const [values, setValues] = useState({ email: '', password: '' })
+  // Aviso que deja Registro cuando la cuenta se creó pero no pudo iniciar sesión sola.
+  const aviso = location.state?.aviso
+  const [values, setValues] = useState({ email: location.state?.email ?? '', password: '' })
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -48,7 +50,7 @@ export default function Login() {
       <h1 className="text-h3 text-ink">Ingresá a tu cuenta</h1>
 
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4.5">
-        {formError && <Alert variant="error">{formError}</Alert>}
+        {formError ? <Alert variant="error">{formError}</Alert> : aviso && <Alert variant="success">{aviso}</Alert>}
         <Input
           label="Correo electrónico"
           name="email"

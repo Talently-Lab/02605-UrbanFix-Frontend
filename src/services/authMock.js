@@ -35,10 +35,16 @@ function saveUsers(users) {
 const DELAY_MS = 600
 export const wait = () => new Promise((resolve) => setTimeout(resolve, DELAY_MS))
 
-// Token simulado. El backend real devuelve un JWT firmado que vence en 1 hora.
+// Token simulado: "mock-token.<id>.<vencimiento>". Como el JWT real, vence a la hora (contrato, bloque 4).
+// Un token vencido (o de una versión anterior, sin vencimiento) no identifica a nadie.
 const TOKEN_PREFIX = 'mock-token.'
 const TOKEN_DURATION_S = 3600
-const getUserIdFromToken = (token) => (token?.startsWith(TOKEN_PREFIX) ? token.slice(TOKEN_PREFIX.length) : null)
+const crearToken = (userId) => `${TOKEN_PREFIX}${userId}.${Date.now() + TOKEN_DURATION_S * 1000}`
+function getUserIdFromToken(token) {
+  if (!token?.startsWith(TOKEN_PREFIX)) return null
+  const [userId, vence] = token.slice(TOKEN_PREFIX.length).split('.')
+  return Number(vence) > Date.now() ? userId : null
+}
 
 // El backend saca el usuario del token; los otros mocks lo usan para filtrar "lo mío".
 export const getCurrentUserId = () => getUserIdFromToken(getToken())
@@ -55,8 +61,7 @@ const barriosDe = (technician) =>
 // En el mock, el perfil técnico usa el mismo id que la cuenta.
 const technicianId = (user) => user.technician?.id ?? user.id
 
-// Identidad de la cuenta (contrato, bloque 5). `specialties` y `neighborhoods` dentro de `technician`
-// los confirmó Backend el 22/11 para "cuenta en revisión" y el dashboard del técnico; todavía no figuran en el contrato.
+// Identidad de la cuenta (contrato, bloque 5). `technician` solo trae id y approvalStatus.
 const toUser = (user) => ({
   id: user.id,
   name: user.name,
@@ -68,8 +73,6 @@ const toUser = (user) => ({
     ? {
         id: technicianId(user),
         approvalStatus: user.technician.approvalStatus,
-        specialties: user.technician.specialties ?? [],
-        neighborhoods: barriosDe(user.technician),
       }
     : null,
   lastLoginAt: user.lastLoginAt ?? null,
@@ -85,6 +88,11 @@ export async function register({ role, name, email, password, phone, specialties
   // Igual que el backend: nunca aceptar "admin" desde el registro.
   if (!ROLES_REGISTRO.includes(role)) throw errorDeValidacion('role', MENSAJES.rolInvalido)
   if (email !== email.toLowerCase()) throw errorDeValidacion('email', MENSAJES.emailEnMayusculas)
+
+  // Un barrio que no está en el catálogo devuelve 404 y no se crea la cuenta (contrato, bloque 3).
+  if (role === ROLES.TECNICO && neighborhoodIds.some((id) => !BARRIOS_MOCK.some((b) => b.id === id))) {
+    throw new ApiError({ type: PROBLEMAS.NO_ENCONTRADO, status: 404, detail: MENSAJES.barrioInvalido })
+  }
 
   const users = readUsers()
   // Un email = un único rol (definición 3A).
@@ -120,7 +128,7 @@ export async function login(email, password) {
   }
   // La respuesta trae el login anterior (null si es el primero) y se guarda el actual (contrato, bloque 4).
   const respuesta = {
-    accessToken: `${TOKEN_PREFIX}${user.id}`,
+    accessToken: crearToken(user.id),
     tokenType: 'Bearer',
     expiresIn: TOKEN_DURATION_S,
     user: toUser(user),

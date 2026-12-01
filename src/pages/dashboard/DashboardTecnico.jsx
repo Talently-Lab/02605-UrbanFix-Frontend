@@ -7,18 +7,12 @@ import EstadoBadge from '../../components/EstadoBadge.jsx'
 import Badge from '../../components/ui/Badge.jsx'
 import ButtonLink from '../../components/ui/ButtonLink.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
-import { getEspecialidadLabel, listarEspecialidades } from '../../constants/especialidades.js'
+import { getEspecialidadLabel } from '../../constants/especialidades.js'
 import { ESTADOS_SOLICITUD } from '../../constants/solicitudes.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useAsync } from '../../hooks/useAsync.js'
 import { getMisTrabajos, getSolicitudesParaRevisar } from '../../services/solicitudesService.js'
 import { horasRestantes, primerNombre } from '../../utils/fechas.js'
-
-// Los dos pedidos a la vez: lo que tiene para revisar y sus trabajos asignados.
-const cargarPanel = async () => {
-  const [paraRevisar, trabajos] = await Promise.all([getSolicitudesParaRevisar(), getMisTrabajos()])
-  return { paraRevisar, trabajos }
-}
 
 // Aceptada y En curso cuentan como trabajo activo; el técnico tiene como máximo uno (definición 4B).
 const ESTADOS_ACTIVOS = [ESTADOS_SOLICITUD.ACEPTADA, ESTADOS_SOLICITUD.EN_CURSO]
@@ -29,8 +23,10 @@ const RUTA_TRABAJOS = '/solicitudes'
 // Figma T1 - Dashboard técnico y T1 - Dashboard técnico - mobile.
 export default function DashboardTecnico() {
   const { user } = useAuth()
-  const especialidades = listarEspecialidades((user.technician?.specialties ?? []).map((e) => e.category))
-  const { data, loading, error } = useAsync(cargarPanel)
+  // Cada sección carga por separado: si falla una (por ejemplo, un endpoint que Backend todavía no
+  // publicó), la otra se sigue viendo.
+  const paraRevisar = useAsync(getSolicitudesParaRevisar)
+  const trabajos = useAsync(getMisTrabajos)
 
   return (
     <div className="mx-auto flex max-w-260 flex-col gap-10 px-4 pb-8 lg:gap-8 lg:px-10 lg:pt-4 lg:pb-14">
@@ -45,60 +41,69 @@ export default function DashboardTecnico() {
         </p>
         <div className="mt-2 lg:hidden">
           <Pill fondo="bg-success-subtle" punto="bg-success">
-            Cuenta aprobada{especialidades ? ` · ${especialidades}` : ''}
+            Cuenta aprobada
           </Pill>
         </div>
       </div>
-      <CargaDatos loading={loading} error={error}>
-        {data && <Contenido {...data} />}
-      </CargaDatos>
+      <Contenido paraRevisar={paraRevisar} trabajos={trabajos} />
     </div>
   )
 }
 
+// `paraRevisar` y `trabajos` son el estado de cada pedido: { data, loading, error }.
 function Contenido({ paraRevisar, trabajos }) {
-  const activo = trabajos.find((t) => ESTADOS_ACTIVOS.includes(t.status))
-  const enCurso = trabajos.filter((t) => t.status === ESTADOS_SOLICITUD.EN_CURSO).length
-  const completadas = trabajos.filter((t) => t.status === ESTADOS_SOLICITUD.COMPLETADA).length
+  const ofertas = paraRevisar.data
+  const asignados = trabajos.data
+  const activo = asignados?.find((t) => ESTADOS_ACTIVOS.includes(t.status))
 
   return (
     <>
-      {paraRevisar.length > 0 && <AvisoParaRevisar cantidad={paraRevisar.length} />}
+      {ofertas?.length > 0 && <AvisoParaRevisar cantidad={ofertas.length} />}
 
+      {/* El resumen combina las dos listas: solo se muestra si cargaron las dos. */}
+      {ofertas && asignados && <Resumen paraRevisar={ofertas.length} trabajos={asignados} />}
+
+      <CargaDatos loading={trabajos.loading} error={trabajos.error}>
+        <TrabajoActivo trabajo={activo} />
+      </CargaDatos>
+
+      <Seccion titulo="Solicitudes para revisar" action={ofertas?.length > 0 && <VerTodas to="/solicitudes" />}>
+        <CargaDatos loading={paraRevisar.loading} error={paraRevisar.error}>
+          {ofertas?.length > 0 ? (
+            <ListaParaRevisar solicitudes={ofertas} />
+          ) : (
+            <EmptyState
+              className="lg:m-6"
+              title="No tenés solicitudes para revisar"
+              description="Cuando un cliente te elija, la vas a ver acá. Tenés 24 horas para responder cada una."
+            />
+          )}
+        </CargaDatos>
+      </Seccion>
+    </>
+  )
+}
+
+function Resumen({ paraRevisar, trabajos }) {
+  const enCurso = trabajos.filter((t) => t.status === ESTADOS_SOLICITUD.EN_CURSO).length
+  const completadas = trabajos.filter((t) => t.status === ESTADOS_SOLICITUD.COMPLETADA).length
+  return (
+    <>
       <ResumenEstados
         className="hidden lg:grid"
         estados={[
-          { estado: ESTADOS_SOLICITUD.PENDIENTE, cantidad: paraRevisar.length },
+          { estado: ESTADOS_SOLICITUD.PENDIENTE, cantidad: paraRevisar },
           { estado: ESTADOS_SOLICITUD.EN_CURSO, cantidad: enCurso },
           { estado: ESTADOS_SOLICITUD.COMPLETADA, cantidad: completadas },
         ]}
       />
       {/* Celular: filas con la etiqueta a la izquierda y el número a la derecha (Figma T1 mobile). */}
       <ul className="flex flex-col gap-4 lg:hidden">
-        <FilaResumen
-          etiqueta="Para revisar"
-          cantidad={paraRevisar.length}
-          fondo="bg-warning-subtle"
-          punto="bg-warning"
-        />
+        <FilaResumen etiqueta="Para revisar" cantidad={paraRevisar} fondo="bg-warning-subtle" punto="bg-warning" />
         {/* Sin variable en el Figma: #FDEBDC (naranja claro). */}
         <FilaResumen etiqueta="En curso" cantidad={enCurso} fondo="bg-[#fdebdc]" punto="bg-accent" />
         <FilaResumen etiqueta="Completados" cantidad={completadas} fondo="bg-success-subtle" punto="bg-success" />
       </ul>
-
-      <TrabajoActivo trabajo={activo} />
-
-      <Seccion titulo="Solicitudes para revisar" action={paraRevisar.length > 0 && <VerTodas to="/solicitudes" />}>
-        {paraRevisar.length === 0 ? (
-          <EmptyState
-            className="lg:m-6"
-            title="No tenés solicitudes para revisar"
-            description="Cuando un cliente te elija, la vas a ver acá. Tenés 24 horas para responder cada una."
-          />
-        ) : (
-          <ListaParaRevisar solicitudes={paraRevisar} />
-        )}
-      </Seccion>
     </>
   )
 }

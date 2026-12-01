@@ -1,4 +1,6 @@
-// Los 48 barrios oficiales de CABA (zona del MVP). Provisorio hasta que Backend publique GET /barrios (D-017).
+// Los 48 barrios oficiales de CABA (zona del MVP), escritos igual que en el catálogo de Backend (D-038).
+// Los formularios que envían barrios usan GET /barrios y sus ids; esta lista la usan el mock y el campo
+// "Ubicación" del cliente.
 export const BARRIOS_CABA = [
   'Agronomía',
   'Almagro',
@@ -18,7 +20,7 @@ export const BARRIOS_CABA = [
   'Liniers',
   'Mataderos',
   'Monte Castro',
-  'Montserrat',
+  'Monserrat',
   'Nueva Pompeya',
   'Núñez',
   'Palermo',
@@ -33,7 +35,7 @@ export const BARRIOS_CABA = [
   'San Cristóbal',
   'San Nicolás',
   'San Telmo',
-  'Vélez Sársfield',
+  'Vélez Sarsfield',
   'Versalles',
   'Villa Crespo',
   'Villa del Parque',
@@ -59,3 +61,7 @@ const normalizar = (texto) =>
     .toLowerCase()
 
 export const buscarBarrio = (texto) => BARRIOS_CABA.find((barrio) => normalizar(barrio) === normalizar(texto)) ?? null
+
+// Lo mismo, en el catálogo de GET /barrios: devuelve { id, name } o null.
+export const buscarEnCatalogo = (barrios, texto) =>
+  barrios.find((b) => normalizar(b.name) === normalizar(texto)) ?? null

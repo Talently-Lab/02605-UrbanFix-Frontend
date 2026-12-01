@@ -2,24 +2,17 @@ import { Check } from 'lucide-react'
 import { Navigate, useNavigate } from 'react-router'
 import Logo from '../components/Logo.jsx'
 import Badge from '../components/ui/Badge.jsx'
-import Spinner from '../components/ui/Spinner.jsx'
-import { listarEspecialidades, MATRICULAS } from '../constants/especialidades.js'
+import EstadoSesion from '../components/EstadoSesion.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { ESTADOS_TECNICO, getApprovalStatus, necesitaAprobacion } from '../router/roles.js'
 
 // Figma T0 - Cuenta pendiente (y su versión mobile).
 // Única pantalla accesible para un técnico que todavía no fue aprobado (definición 2A).
 export default function CuentaEnRevision() {
-  const { user, loading, logout } = useAuth()
+  const { user, loading, sessionError, logout } = useAuth()
   const navigate = useNavigate()
 
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center text-ink-muted">
-        <Spinner className="h-8 w-8" label="Cargando sesión" />
-      </div>
-    )
-  }
+  if (loading || sessionError) return <EstadoSesion />
 
   if (!user) return <Navigate to="/login" replace />
   if (!necesitaAprobacion(user)) return <Navigate to="/panel" replace />
@@ -138,21 +131,15 @@ function EstadoDeLaCuenta() {
   )
 }
 
+// GET /usuarios/me no trae las especialidades ni los barrios del técnico (contrato, bloque 5):
+// se muestran los datos de la cuenta que sí devuelve.
 function DatosEnviados({ user }) {
-  const especialidades = user.technician?.specialties ?? []
-  const matriculas = especialidades.filter(({ category, licenseNumber }) => MATRICULAS[category] && licenseNumber)
-
   return (
     <Tarjeta titulo="Datos que enviaste">
       <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
         <Dato etiqueta="Nombre">{user.name}</Dato>
-        <Dato etiqueta="Especialidades">{listarEspecialidades(especialidades.map((e) => e.category)) || '—'}</Dato>
-        {matriculas.map(({ category, licenseNumber }) => (
-          <Dato key={category} etiqueta={MATRICULAS[category]}>
-            {licenseNumber}
-          </Dato>
-        ))}
-        <Dato etiqueta="Barrios">{(user.technician?.neighborhoods ?? []).map((b) => b.name).join(', ') || '—'}</Dato>
+        <Dato etiqueta="Email">{user.email}</Dato>
+        <Dato etiqueta="Teléfono">{user.phone ?? '—'}</Dato>
       </dl>
     </Tarjeta>
   )
