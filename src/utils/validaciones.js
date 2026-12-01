@@ -1,11 +1,12 @@
 import { buscarBarrio } from '../constants/barrios.js'
 import { MATRICULAS } from '../constants/especialidades.js'
 import { MENSAJES } from '../constants/mensajes.js'
+import { telefonoNacional } from './formato.js'
 import { ROLES } from '../router/roles.js'
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PASSWORD_MIN = 8
-const TELEFONO_MIN_DIGITOS = 8 // Número de CABA o celular, con código de área.
+const TELEFONO_DIGITOS = 10 // Código de área sin 0 + número sin 15 (contrato, bloque 2).
 
 // Cada validador devuelve { campo: mensaje }; objeto vacío = formulario válido.
 export function validarLogin({ email, password }) {
@@ -25,7 +26,7 @@ export function validarRegistro(values) {
   if (!email.trim()) errors.email = MENSAJES.campoObligatorio
   else if (!EMAIL_REGEX.test(email.trim())) errors.email = MENSAJES.emailInvalido
   if (!phone.trim()) errors.phone = MENSAJES.campoObligatorio
-  else if (phone.replace(/\D/g, '').length < TELEFONO_MIN_DIGITOS) errors.phone = MENSAJES.telefonoInvalido
+  else if (telefonoNacional(phone).length !== TELEFONO_DIGITOS) errors.phone = MENSAJES.telefonoInvalido
   if (!password) errors.password = MENSAJES.campoObligatorio
   else if (password.length < PASSWORD_MIN) errors.password = MENSAJES.passwordCorta
 
@@ -45,5 +46,22 @@ export function validarRegistro(values) {
   }
 
   if (!terms) errors.terms = MENSAJES.terminosObligatorios
+  return errors
+}
+
+export const DESCRIPCION_MIN = 20
+export const DESCRIPCION_MAX = 500
+
+// Detalles de "Crear solicitud" (contrato, bloque 9A). Piso, depto, indicaciones y horario son opcionales.
+export function validarSolicitud({ category, description, neighborhoodId, street, streetNumber }) {
+  const errors = {}
+  if (!category) errors.category = MENSAJES.oficioObligatorio
+  const largo = description.trim().length
+  if (largo === 0) errors.description = MENSAJES.descripcionObligatoria
+  else if (largo < DESCRIPCION_MIN) errors.description = MENSAJES.descripcionCorta
+  else if (largo > DESCRIPCION_MAX) errors.description = MENSAJES.descripcionLarga
+  if (!neighborhoodId) errors.neighborhoodId = MENSAJES.barrioObligatorio
+  if (!street.trim()) errors.street = MENSAJES.campoObligatorio
+  if (!streetNumber.trim()) errors.streetNumber = MENSAJES.campoObligatorio
   return errors
 }

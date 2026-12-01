@@ -45,7 +45,7 @@ export const router = createBrowserRouter([
           },
           {
             element: <ProtectedRoute roles={[ROLES.CLIENTE]} />,
-            children: [{ path: '/solicitudes/nueva', element: <NuevaSolicitud /> }],
+            children: [{ path: '/solicitudes/nueva', element: <NuevaSolicitud />, handle: { barrasPropias: true } }],
           },
           {
             element: <ProtectedRoute roles={[ROLES.ADMIN]} />,
