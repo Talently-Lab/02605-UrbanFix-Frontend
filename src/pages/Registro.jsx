@@ -8,8 +8,11 @@ import ChipsSeleccion from '../components/ui/ChipsSeleccion.jsx'
 import Input from '../components/ui/Input.jsx'
 import { BARRIOS_CABA } from '../constants/barrios.js'
 import { MATRICULAS } from '../constants/especialidades.js'
+import { MENSAJES } from '../constants/mensajes.js'
 import { useAuth } from '../context/AuthContext.jsx'
+import { useAsync } from '../hooks/useAsync.js'
 import { ROLES } from '../router/roles.js'
+import { getBarrios } from '../services/catalogosService.js'
 import { guardarCredenciales } from '../utils/credenciales.js'
 import { TIPOS_TELEFONO } from '../utils/formato.js'
 import { validarRegistro } from '../utils/validaciones.js'
@@ -35,10 +38,15 @@ const INITIAL_VALUES = {
 }
 
 // Pasa los campos de error de la API (contrato, bloque 2 de errores) a los nombres del formulario.
-function erroresDelFormulario(fieldErrors = {}) {
+// El backend indica la posición: `neighborhoodIds[2]` o `specialties[1].licenseNumber`. Las especialidades
+// se envían en el mismo orden que `specialties`, así que el índice dice de qué matrícula se trata.
+function erroresDelFormulario(fieldErrors = {}, specialties = []) {
   const errores = {}
   for (const [campo, mensaje] of Object.entries(fieldErrors)) {
-    if (campo === 'neighborhoodIds') errores.neighborhoods = mensaje
+    const matricula = campo.match(/^specialties\[(\d+)\]\.licenseNumber$/)
+    const categoria = matricula && specialties[Number(matricula[1])]
+    if (campo.startsWith('neighborhoodIds')) errores.neighborhoods = mensaje
+    else if (categoria && MATRICULAS[categoria]) errores[`license-${categoria}`] = mensaje
     else if (campo.startsWith('specialties')) errores.specialties = mensaje
     else errores[campo] = mensaje
   }
@@ -50,6 +58,7 @@ export default function Registro() {
   const { register } = useAuth()
   const navigate = useNavigate()
   const barriosListId = useId()
+  const { data: barrios, loading: cargandoBarrios, error: errorBarrios } = useAsync(getBarrios)
 
   const [values, setValues] = useState(INITIAL_VALUES)
   const [errors, setErrors] = useState({})
@@ -69,13 +78,18 @@ export default function Registro() {
 
     setSubmitting(true)
     try {
-      await register(values)
+      const user = await register(values)
       guardarCredenciales(values)
-      // El técnico queda pendiente de aprobación: ProtectedRoute lo lleva a /cuenta-en-revision.
-      navigate('/panel', { replace: true })
+      if (user) {
+        // El técnico queda pendiente de aprobación: ProtectedRoute lo lleva a /cuenta-en-revision.
+        navigate('/panel', { replace: true })
+      } else {
+        // La cuenta se creó, pero el login automático falló: no es un error de registro.
+        navigate('/login', { replace: true, state: { aviso: MENSAJES.cuentaCreada, email: values.email } })
+      }
     } catch (err) {
       setFormError(err.message)
-      setErrors(erroresDelFormulario(err.fieldErrors))
+      setErrors(erroresDelFormulario(err.fieldErrors, values.specialties))
     } finally {
       setSubmitting(false)
     }
@@ -216,9 +230,11 @@ export default function Registro() {
                 />
               ))}
             <BarriosSelector
+              opciones={barrios ?? []}
+              cargando={cargandoBarrios}
               value={values.neighborhoods}
               onChange={(neighborhoods) => setValue('neighborhoods', neighborhoods)}
-              error={errors.neighborhoods}
+              error={errors.neighborhoods || errorBarrios}
             />
             <p className="text-[0.8125rem] leading-5 text-ink-muted">
               Tu cuenta queda pendiente hasta que el equipo de UrbanFix revise tus datos.

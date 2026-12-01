@@ -1,19 +1,22 @@
 import { useId, useState } from 'react'
-import { BARRIOS_CABA, buscarBarrio } from '../../constants/barrios.js'
+import { buscarEnCatalogo } from '../../constants/barrios.js'
 
 // Figma "Barrios donde trabajás": caja con los barrios elegidos como tags y un buscador.
-// Varios barrios de CABA (D-017). Tocar un tag lo quita.
-export default function BarriosSelector({ value, onChange, error }) {
+// Varios barrios de CABA (D-038). Tocar un tag lo quita.
+// `opciones` es el catálogo de GET /barrios ({ id, name }) y `value`, los ids elegidos: se envían tal cual
+// al backend, así ningún barrio se pierde por una diferencia en cómo se escribe el nombre.
+export default function BarriosSelector({ opciones = [], cargando = false, value, onChange, error }) {
   const [busqueda, setBusqueda] = useState('')
   const listaId = useId()
   const inputId = useId()
-  const disponibles = BARRIOS_CABA.filter((barrio) => !value.includes(barrio))
+  const elegidos = value.map((id) => opciones.find((b) => b.id === id)).filter(Boolean)
+  const disponibles = opciones.filter((b) => !value.includes(b.id))
 
-  // Agrega el barrio si el texto coincide con uno de la lista (al elegirlo de las sugerencias o al apretar Enter).
+  // Agrega el barrio si el texto coincide con uno del catálogo (al elegirlo de las sugerencias o al apretar Enter).
   const agregar = (texto) => {
-    const barrio = buscarBarrio(texto)
+    const barrio = buscarEnCatalogo(opciones, texto)
     if (!barrio) return false
-    if (!value.includes(barrio)) onChange([...value, barrio])
+    if (!value.includes(barrio.id)) onChange([...value, barrio.id])
     setBusqueda('')
     return true
   }
@@ -41,15 +44,15 @@ export default function BarriosSelector({ value, onChange, error }) {
           error ? 'border-danger' : 'border-border-strong'
         }`}
       >
-        {value.map((barrio) => (
+        {elegidos.map((barrio) => (
           <button
-            key={barrio}
+            key={barrio.id}
             type="button"
-            onClick={() => onChange(value.filter((b) => b !== barrio))}
-            aria-label={`Quitar ${barrio}`}
+            onClick={() => onChange(value.filter((id) => id !== barrio.id))}
+            aria-label={`Quitar ${barrio.name}`}
             className="h-8 rounded-full bg-primary-subtle px-3 text-[0.8125rem] leading-5 font-semibold text-primary hover:bg-surface-200"
           >
-            {barrio}
+            {barrio.name}
           </button>
         ))}
         <input
@@ -58,15 +61,16 @@ export default function BarriosSelector({ value, onChange, error }) {
           value={busqueda}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
-          placeholder="Buscar barrio de CABA"
+          disabled={cargando}
+          placeholder={cargando ? 'Cargando barrios…' : 'Buscar barrio de CABA'}
           autoComplete="off"
           aria-invalid={Boolean(error)}
           aria-describedby={`${inputId}-ayuda${error ? ` ${inputId}-error` : ''}`}
-          className="min-w-40 flex-1 bg-transparent px-1 text-input text-ink outline-none placeholder:text-ink-muted"
+          className="min-w-40 flex-1 bg-transparent px-1 text-input text-ink outline-none placeholder:text-ink-muted disabled:cursor-wait"
         />
         <datalist id={listaId}>
           {disponibles.map((barrio) => (
-            <option key={barrio} value={barrio} />
+            <option key={barrio.id} value={barrio.name} />
           ))}
         </datalist>
       </div>
