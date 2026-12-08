@@ -21,8 +21,8 @@ import { getBarrios } from '../../services/catalogosService.js'
 import { buscarTecnicos, crearSolicitud } from '../../services/solicitudesService.js'
 import { validarSolicitud } from '../../utils/validaciones.js'
 
-// Índices del indicador de pasos. "Servicio" se elige en la misma pantalla que "Detalles", y "Confirmar"
-// todavía no tiene pantalla en el Figma: al enviar se pasa a "Mis solicitudes" (Figma C4).
+// Índices del indicador de pasos. "Servicio" se elige en la misma pantalla que "Detalles". Al enviar se pasa a
+// "Mis solicitudes" (Figma C4).
 const PASO_DETALLES = 1
 const PASO_TECNICO = 2
 

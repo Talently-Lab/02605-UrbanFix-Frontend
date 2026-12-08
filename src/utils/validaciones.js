@@ -1,4 +1,3 @@
-import { buscarBarrio } from '../constants/barrios.js'
 import { MATRICULAS } from '../constants/especialidades.js'
 import { MENSAJES } from '../constants/mensajes.js'
 import { telefonoNacional } from './formato.js'
@@ -18,7 +17,7 @@ export function validarLogin({ email, password }) {
 }
 
 export function validarRegistro(values) {
-  const { role, name, email, phone, password, neighborhood, specialties, licenses, neighborhoods, terms } = values
+  const { role, name, email, phone, password, specialties, licenses, neighborhoods } = values
   const errors = {}
 
   if (!role) errors.role = MENSAJES.rolObligatorio
@@ -30,11 +29,6 @@ export function validarRegistro(values) {
   if (!password) errors.password = MENSAJES.campoObligatorio
   else if (password.length < PASSWORD_MIN) errors.password = MENSAJES.passwordCorta
 
-  if (role === ROLES.CLIENTE) {
-    if (!neighborhood.trim()) errors.neighborhood = MENSAJES.campoObligatorio
-    else if (!buscarBarrio(neighborhood)) errors.neighborhood = MENSAJES.barrioInvalido
-  }
-
   if (role === ROLES.TECNICO) {
     if (specialties.length === 0) errors.specialties = MENSAJES.especialidadesObligatorias
     // Matrícula obligatoria para Gas y Electricidad (D-016).
@@ -45,7 +39,6 @@ export function validarRegistro(values) {
     if (neighborhoods.length === 0) errors.neighborhoods = MENSAJES.barriosObligatorios
   }
 
-  if (!terms) errors.terms = MENSAJES.terminosObligatorios
   return errors
 }
 

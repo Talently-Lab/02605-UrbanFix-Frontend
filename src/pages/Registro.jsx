@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import BarriosSelector from '../components/registro/BarriosSelector.jsx'
 import EspecialidadesChips from '../components/registro/EspecialidadesChips.jsx'
@@ -6,7 +6,6 @@ import Alert from '../components/ui/Alert.jsx'
 import Button from '../components/ui/Button.jsx'
 import ChipsSeleccion from '../components/ui/ChipsSeleccion.jsx'
 import Input from '../components/ui/Input.jsx'
-import { BARRIOS_CABA } from '../constants/barrios.js'
 import { MATRICULAS } from '../constants/especialidades.js'
 import { MENSAJES } from '../constants/mensajes.js'
 import { useAuth } from '../context/AuthContext.jsx'
@@ -24,6 +23,8 @@ const ROLE_OPTIONS = [
 ]
 
 // En el Figma arranca con "Soy cliente" elegido.
+// P-1: el registro pide nombre, email, contraseña, rol y teléfono; el técnico, además, especialidades y al
+// menos un barrio. El cliente no carga barrio (va en cada solicitud) y no hay casilla de términos en el MVP.
 const INITIAL_VALUES = {
   role: ROLES.CLIENTE,
   name: '',
@@ -31,11 +32,9 @@ const INITIAL_VALUES = {
   phone: '',
   phoneType: 'MOBILE',
   password: '',
-  neighborhood: '',
   specialties: [],
   licenses: { ELECTRICITY: '', GAS: '' },
   neighborhoods: [],
-  terms: false,
 }
 
 // Pasa los campos de error de la API (contrato, bloque 2 de errores) a los nombres del formulario.
@@ -58,7 +57,6 @@ function erroresDelFormulario(fieldErrors = {}, specialties = []) {
 export default function Registro() {
   const { register } = useAuth()
   const navigate = useNavigate()
-  const barriosListId = useId()
   const { data: barrios, loading: cargandoBarrios, error: errorBarrios } = useAsync(getBarrios)
 
   const [values, setValues] = useState(INITIAL_VALUES)
@@ -74,7 +72,7 @@ export default function Registro() {
     setValues(siguientes)
     alCambiar(campo, siguientes)
   }
-  const handleChange = (e) => setValue(e.target.name, e.target.type === 'checkbox' ? e.target.checked : e.target.value)
+  const handleChange = (e) => setValue(e.target.name, e.target.value)
   const handleLicense = (codigo) => (e) =>
     setValue('licenses', { ...values.licenses, [codigo]: e.target.value }, `license-${codigo}`)
 
@@ -195,26 +193,6 @@ export default function Registro() {
             onChange={handleChange}
             error={errors.password}
           />
-
-          {!isTecnico && (
-            <>
-              <Input
-                label="Ubicación"
-                name="neighborhood"
-                list={barriosListId}
-                autoComplete="off"
-                placeholder="Barrio de CABA"
-                value={values.neighborhood}
-                onChange={handleChange}
-                error={errors.neighborhood}
-              />
-              <datalist id={barriosListId}>
-                {BARRIOS_CABA.map((barrio) => (
-                  <option key={barrio} value={barrio} />
-                ))}
-              </datalist>
-            </>
-          )}
         </div>
 
         {isTecnico && (
@@ -250,29 +228,6 @@ export default function Registro() {
             </p>
           </>
         )}
-
-        <div>
-          <label className="flex cursor-pointer items-start gap-2.5 text-body-sm text-ink">
-            <input
-              type="checkbox"
-              name="terms"
-              checked={values.terms}
-              onChange={handleChange}
-              aria-invalid={Boolean(errors.terms)}
-              aria-describedby={errors.terms ? 'terms-error' : undefined}
-              className="mt-px h-4.5 w-4.5 shrink-0 cursor-pointer accent-primary"
-            />
-            <span>
-              Acepto los <strong className="font-semibold">términos y condiciones</strong> y la{' '}
-              <strong className="font-semibold">política de privacidad</strong>.
-            </span>
-          </label>
-          {errors.terms && (
-            <p id="terms-error" className="mt-1.5 text-body-sm text-danger">
-              {errors.terms}
-            </p>
-          )}
-        </div>
 
         <Button type="submit" className="w-full" loading={submitting}>
           Crear cuenta
