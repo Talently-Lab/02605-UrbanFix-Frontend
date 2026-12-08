@@ -161,6 +161,27 @@ export async function getMe() {
   return toUser(user)
 }
 
+// Simula PATCH /usuarios/me (bloque 5B, D-040): todos editan su nombre; solo el cliente, su teléfono.
+// Un body sin campos editables o con campos no permitidos para el rol devuelve 400 sin cambiar nada.
+export async function actualizarPerfil(body) {
+  await wait()
+  const users = readUsers()
+  const user = users.find((u) => u.id === getCurrentUserId())
+  if (!user) throw new ApiError({ type: PROBLEMAS.SESION_INVALIDA, status: 401, detail: MENSAJES.sesionInvalida })
+  if (estaSuspendida(user)) throw errorCuentaSuspendida()
+
+  const permitidos = user.role === ROLES.CLIENTE ? ['name', 'phone'] : ['name']
+  const campos = Object.keys(body ?? {})
+  const noPermitido = campos.find((campo) => !permitidos.includes(campo))
+  if (campos.length === 0) throw errorDeValidacion('body', 'Informá al menos un campo editable para tu rol.')
+  if (noPermitido) throw errorDeValidacion(noPermitido, 'Este campo no se puede modificar.')
+  if ('name' in body && !body.name.trim()) throw errorDeValidacion('name', MENSAJES.campoObligatorio)
+
+  Object.assign(user, body)
+  saveUsers(users)
+  return toUser(user)
+}
+
 // --- Administración (contrato, bloques 20, 22 y 24) ---
 
 // Simula GET /admin/usuarios?role=&accountStatus=. Sin teléfono (D-033).

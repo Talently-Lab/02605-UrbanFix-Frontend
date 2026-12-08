@@ -12,3 +12,7 @@ export const login = (email, password) =>
 export const register = (body) => (USE_MOCK ? mock.register(body) : request(() => api.post('/auth/register', body)))
 
 export const getMe = () => (USE_MOCK ? mock.getMe() : request(() => api.get('/usuarios/me')))
+
+// Bloque 5B: edición parcial del perfil propio. Devuelve el usuario actualizado (como GET /usuarios/me).
+export const actualizarPerfil = (body) =>
+  USE_MOCK ? mock.actualizarPerfil(body) : request(() => api.patch('/usuarios/me', body))
