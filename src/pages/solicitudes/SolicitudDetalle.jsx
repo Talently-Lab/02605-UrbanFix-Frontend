@@ -161,9 +161,10 @@ function DetalleCliente({ solicitud, onCancelada }) {
           <>
             <p className="text-body font-semibold text-ink">{solicitud.technicianName}</p>
             {solicitud.technicianPhone && <Telefono numero={solicitud.technicianPhone} />}
-            {[ESTADOS_SOLICITUD.ACEPTADA, ESTADOS_SOLICITUD.EN_CURSO].includes(solicitud.status) && (
-              <p className="text-body-sm text-ink-muted">Comunicate para coordinar la visita.</p>
-            )}
+            {solicitud.technicianPhone &&
+              [ESTADOS_SOLICITUD.ACEPTADA, ESTADOS_SOLICITUD.EN_CURSO].includes(solicitud.status) && (
+                <p className="text-body-sm text-ink-muted">Comunicate para coordinar la visita.</p>
+              )}
           </>
         ) : pendiente ? (
           <p className="text-body text-ink">

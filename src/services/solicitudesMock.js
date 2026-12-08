@@ -229,7 +229,9 @@ export async function getSolicitud(id) {
   const asignada = [ESTADOS_SOLICITUD.ACEPTADA, ESTADOS_SOLICITUD.EN_CURSO].includes(s.status)
 
   if (usuario.role === ROLES.CLIENTE && s.clientId === usuario.id) {
-    return s.technicianId ? { ...general, technicianPhone: findUser(s.technicianId)?.phone ?? null } : general
+    // Los técnicos de los datos de ejemplo no son usuarios: su teléfono viene guardado en la solicitud.
+    const technicianPhone = findUser(s.technicianId)?.phone ?? s.technicianPhone ?? null
+    return s.technicianId ? { ...general, technicianPhone } : general
   }
   if (usuario.role === ROLES.TECNICO && s.technicianId === usuario.id) {
     if (!asignada) return general
@@ -421,6 +423,7 @@ function ejemplosCliente(clientId) {
       status: ESTADOS_SOLICITUD.ACEPTADA,
       technicianId: 'tecnico-ejemplo-2',
       technicianName: 'Lucía Benítez',
+      technicianPhone: '+5491155550102',
       offer: null,
       createdAt: diasAtras(1),
       acceptedAt: diasAtras(0.5),
@@ -432,6 +435,7 @@ function ejemplosCliente(clientId) {
       status: ESTADOS_SOLICITUD.EN_CURSO,
       technicianId: 'tecnico-ejemplo-3',
       technicianName: 'Diego Paz',
+      technicianPhone: '+5491155550103',
       offer: null,
       createdAt: diasAtras(2),
       acceptedAt: diasAtras(1.5),
@@ -443,6 +447,7 @@ function ejemplosCliente(clientId) {
       status: ESTADOS_SOLICITUD.COMPLETADA,
       technicianId: 'tecnico-ejemplo-4',
       technicianName: 'Romina Acosta',
+      technicianPhone: '+5491155550104',
       offer: null,
       createdAt: diasAtras(10),
       acceptedAt: diasAtras(9),
