@@ -148,17 +148,19 @@ export async function getMe() {
 
 // --- Administración (contrato, bloques 20, 22 y 24) ---
 
-// Simula GET /admin/usuarios. Sin teléfono (D-033).
-export async function getUsuarios() {
+// Simula GET /admin/usuarios?role=&accountStatus=. Sin teléfono (D-033).
+export async function getUsuarios({ role, accountStatus } = {}) {
   await wait()
-  return readUsers().map(({ id, name, email, role, accountStatus = 'ACTIVE', createdAt = null }) => ({
-    id,
-    name,
-    email,
-    role,
-    accountStatus,
-    createdAt,
-  }))
+  return readUsers()
+    .filter((u) => (!role || u.role === role) && (!accountStatus || (u.accountStatus ?? 'ACTIVE') === accountStatus))
+    .map(({ id, name, email, role, accountStatus = 'ACTIVE', createdAt = null }) => ({
+      id,
+      name,
+      email,
+      role,
+      accountStatus,
+      createdAt,
+    }))
 }
 
 // Simula GET /admin/tecnicos.

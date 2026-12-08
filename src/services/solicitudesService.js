@@ -11,8 +11,11 @@ export const getSolicitudesParaRevisar = () =>
 
 export const getMisTrabajos = () => (USE_MOCK ? mock.getMisTrabajos() : request(() => api.get('/tecnico/trabajos')))
 
-export const getTodasLasSolicitudes = () =>
-  USE_MOCK ? mock.getTodasLasSolicitudes() : request(() => api.get('/admin/solicitudes'))
+// Bloque 21: filtro opcional `status`. Sin filtro no se manda el parámetro (vacío devuelve 400).
+export const getTodasLasSolicitudes = ({ status } = {}) => {
+  const params = status ? { status } : {}
+  return USE_MOCK ? mock.getTodasLasSolicitudes(params) : request(() => api.get('/admin/solicitudes', { params }))
+}
 
 // Contrato, bloque 8: técnicos aprobados y disponibles para ese oficio y barrio. Devuelve un array.
 // Con `requestId` (elegir otro técnico para una solicitud existente) excluye a quienes la rechazaron o
