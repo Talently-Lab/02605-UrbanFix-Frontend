@@ -19,6 +19,7 @@ export const MENSAJES = {
   usuarioSuspendido: (name) => `Suspendiste la cuenta de ${name}.`,
   usuarioReactivado: (name) => `Reactivaste la cuenta de ${name}.`,
   usuarioNoEncontrado: 'No se encontró el usuario.',
+  perfilActualizado: 'Guardamos los cambios de tu perfil.',
   sesionInvalida: 'Tu sesión expiró. Iniciá sesión de nuevo.',
   sinConexionTitulo: 'No pudimos conectar con UrbanFix',
   sinConexion: 'Revisá tu conexión a internet y probá de nuevo. Tu sesión sigue abierta.',

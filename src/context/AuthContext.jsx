@@ -2,7 +2,12 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import { MENSAJES } from '../constants/mensajes.js'
 import { ROLES } from '../router/roles.js'
 import { ApiError, PROBLEMAS } from '../services/apiError.js'
-import { getMe, login as loginRequest, register as registerRequest } from '../services/authService.js'
+import {
+  actualizarPerfil as actualizarPerfilRequest,
+  getMe,
+  login as loginRequest,
+  register as registerRequest,
+} from '../services/authService.js'
 import { clearToken, getToken, saveToken } from '../services/tokenStorage.js'
 import { normalizarEmail, telefonoInternacional } from '../utils/formato.js'
 
@@ -98,6 +103,13 @@ export function AuthProvider({ children }) {
     }
   }
 
+  // Guarda los cambios del perfil y actualiza el usuario en toda la app (por ejemplo, el nombre del menú).
+  const actualizarPerfil = async (body) => {
+    const actualizado = await actualizarPerfilRequest(body)
+    setUser(actualizado)
+    return actualizado
+  }
+
   const logout = () => {
     setSessionError(false)
     clearToken()
@@ -107,7 +119,18 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, token, loading, sessionError, avisoSesion, reintentarSesion, login, register, logout }}
+      value={{
+        user,
+        token,
+        loading,
+        sessionError,
+        avisoSesion,
+        reintentarSesion,
+        login,
+        register,
+        actualizarPerfil,
+        logout,
+      }}
     >
       {children}
     </AuthContext.Provider>

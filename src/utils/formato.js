@@ -20,3 +20,6 @@ export const TIPOS_TELEFONO = [
 // con seguridad, por eso la validación pide escribir el número sin 15.
 export const telefonoInternacional = (telefono, tipo = 'MOBILE') =>
   `${tipo === 'LANDLINE' ? '+54' : '+549'}${telefonoNacional(telefono)}`
+
+// Al revés: de un número guardado (+549… o +54…) saca si es celular o fijo, para editarlo.
+export const tipoDeTelefono = (telefono = '') => (telefono.startsWith('+549') ? 'MOBILE' : 'LANDLINE')

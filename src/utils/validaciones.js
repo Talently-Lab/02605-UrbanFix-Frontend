@@ -42,6 +42,17 @@ export function validarRegistro(values) {
   return errors
 }
 
+// Perfil (contrato, bloque 5B): el nombre es obligatorio; el teléfono solo lo edita el cliente.
+export function validarPerfil({ name, phone }, { editaTelefono }) {
+  const errors = {}
+  if (!name.trim()) errors.name = MENSAJES.campoObligatorio
+  if (editaTelefono) {
+    if (!phone.trim()) errors.phone = MENSAJES.campoObligatorio
+    else if (telefonoNacional(phone).length !== TELEFONO_DIGITOS) errors.phone = MENSAJES.telefonoInvalido
+  }
+  return errors
+}
+
 export const DESCRIPCION_MIN = 20
 export const DESCRIPCION_MAX = 500
 
