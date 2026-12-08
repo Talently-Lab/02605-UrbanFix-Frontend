@@ -1,6 +1,5 @@
 import { ArrowRight, Check, Plus } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 import fotoHero from '../../assets/dashboard-hero.jpg'
 import CargaDatos from '../../components/dashboard/CargaDatos.jsx'
 import OficioSelector from '../../components/dashboard/OficioSelector.jsx'
@@ -13,6 +12,7 @@ import { getEspecialidadLabel } from '../../constants/especialidades.js'
 import { ESTADOS_SOLICITUD } from '../../constants/solicitudes.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useAsync } from '../../hooks/useAsync.js'
+import { useAvisoDeNavegacion } from '../../hooks/useAvisoDeNavegacion.js'
 import { getMisSolicitudes } from '../../services/solicitudesService.js'
 import { formatFechaCorta, formatFechaHora, primerNombre } from '../../utils/fechas.js'
 
@@ -61,19 +61,6 @@ export default function DashboardCliente() {
       </div>
     </div>
   )
-}
-
-// Aviso que deja otra pantalla al volver al panel (por ejemplo, "Tu solicitud quedó creada").
-// Se borra del historial para que no vuelva a aparecer al recargar.
-// PENDIENTE: el Figma lo muestra en C4 - Mis solicitudes; cuando exista esa pantalla, va ahí.
-function useAvisoDeNavegacion() {
-  const location = useLocation()
-  const navigate = useNavigate()
-  const [aviso] = useState(location.state?.aviso ?? '')
-  useEffect(() => {
-    if (aviso) navigate(location.pathname, { replace: true, state: null })
-  }, [aviso, location.pathname, navigate])
-  return aviso
 }
 
 function Hero({ nombre }) {

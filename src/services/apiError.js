@@ -9,6 +9,12 @@ export const PROBLEMAS = {
   NO_ENCONTRADO: '/problems/not-found',
   // El técnico elegido dejó de estar disponible: hay que volver a elegir (contrato, errores 409).
   TECNICO_NO_DISPONIBLE: '/problems/technician-not-eligible',
+  // Conflictos de las acciones sobre solicitudes y ofertas (contrato, errores 409).
+  OFERTA_NO_DISPONIBLE: '/problems/offer-not-available',
+  OFERTA_VIGENTE: '/problems/active-offer-exists',
+  TECNICO_EXCLUIDO: '/problems/technician-excluded',
+  TECNICO_OCUPADO: '/problems/technician-unavailable',
+  ESTADO_INVALIDO: '/problems/invalid-state',
   ERROR_INTERNO: '/problems/internal-error',
 }
 

@@ -4,8 +4,15 @@ import { request, USE_MOCK } from './request.js'
 
 // Contrato de API, bloques 20, 22 y 24.
 
-// [{ id, name, email, role, accountStatus, createdAt }]
-export const getUsuarios = () => (USE_MOCK ? mock.getUsuarios() : request(() => api.get('/admin/usuarios')))
+// Filtros opcionales del contrato: el backend responde 400 si llega un parámetro vacío, así que solo se
+// envían los que tienen valor.
+const soloConValor = (filtros = {}) => Object.fromEntries(Object.entries(filtros).filter(([, valor]) => valor))
+
+// [{ id, name, email, role, accountStatus, createdAt }]. Filtros: role y accountStatus (bloque 20).
+export const getUsuarios = (filtros) =>
+  USE_MOCK
+    ? mock.getUsuarios(soloConValor(filtros))
+    : request(() => api.get('/admin/usuarios', { params: soloConValor(filtros) }))
 
 // [{ id, userId, name, email, accountStatus, approvalStatus, specialties, neighborhoods }]
 export const getTecnicos = () => (USE_MOCK ? mock.getTecnicos() : request(() => api.get('/admin/tecnicos')))

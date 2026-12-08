@@ -5,11 +5,13 @@ import ResumenEstados from '../../components/dashboard/ResumenEstados.jsx'
 import Seccion, { VerTodas } from '../../components/dashboard/Seccion.jsx'
 import EstadoBadge from '../../components/EstadoBadge.jsx'
 import Badge from '../../components/ui/Badge.jsx'
+import Button from '../../components/ui/Button.jsx'
 import ButtonLink from '../../components/ui/ButtonLink.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
 import { getEspecialidadLabel } from '../../constants/especialidades.js'
 import { ESTADOS_SOLICITUD } from '../../constants/solicitudes.js'
 import { useAuth } from '../../context/AuthContext.jsx'
+import { useAccionesTecnico } from '../../hooks/useAccionesTecnico.jsx'
 import { useAsync } from '../../hooks/useAsync.js'
 import { getMisTrabajos, getSolicitudesParaRevisar } from '../../services/solicitudesService.js'
 import { horasRestantes, primerNombre } from '../../utils/fechas.js'
@@ -27,6 +29,11 @@ export default function DashboardTecnico() {
   // publicó), la otra se sigue viendo.
   const paraRevisar = useAsync(getSolicitudesParaRevisar)
   const trabajos = useAsync(getMisTrabajos)
+  // Después de cada acción (o de un error, por ejemplo si la oferta ya no está disponible) se actualizan las dos listas.
+  const acciones = useAccionesTecnico(() => {
+    paraRevisar.recargar()
+    trabajos.recargar()
+  })
 
   return (
     <div className="mx-auto flex max-w-260 flex-col gap-10 px-4 pb-8 lg:gap-8 lg:px-10 lg:pt-4 lg:pb-14">
@@ -45,13 +52,16 @@ export default function DashboardTecnico() {
           </Pill>
         </div>
       </div>
-      <Contenido paraRevisar={paraRevisar} trabajos={trabajos} />
+      {acciones.aviso}
+      <Contenido paraRevisar={paraRevisar} trabajos={trabajos} onAccion={acciones.pedir} />
+      {acciones.dialogo}
     </div>
   )
 }
 
 // `paraRevisar` y `trabajos` son el estado de cada pedido: { data, loading, error }.
-function Contenido({ paraRevisar, trabajos }) {
+// `onAccion(accion, solicitud)` abre la confirmación de aceptar, rechazar, iniciar o completar.
+function Contenido({ paraRevisar, trabajos, onAccion }) {
   const ofertas = paraRevisar.data
   const asignados = trabajos.data
   const activo = asignados?.find((t) => ESTADOS_ACTIVOS.includes(t.status))
@@ -64,13 +74,13 @@ function Contenido({ paraRevisar, trabajos }) {
       {ofertas && asignados && <Resumen paraRevisar={ofertas.length} trabajos={asignados} />}
 
       <CargaDatos loading={trabajos.loading} error={trabajos.error}>
-        <TrabajoActivo trabajo={activo} />
+        <TrabajoActivo trabajo={activo} onAccion={onAccion} />
       </CargaDatos>
 
       <Seccion titulo="Solicitudes para revisar" action={ofertas?.length > 0 && <VerTodas to="/solicitudes" />}>
         <CargaDatos loading={paraRevisar.loading} error={paraRevisar.error}>
           {ofertas?.length > 0 ? (
-            <ListaParaRevisar solicitudes={ofertas} />
+            <ListaParaRevisar solicitudes={ofertas} onAccion={onAccion} />
           ) : (
             <EmptyState
               className="lg:m-6"
@@ -155,7 +165,14 @@ function AvisoParaRevisar({ cantidad }) {
   )
 }
 
-function TrabajoActivo({ trabajo }) {
+// Iniciar cuando está aceptado y Completar cuando está en curso (bloques 17 y 18).
+const SIGUIENTE_PASO = {
+  [ESTADOS_SOLICITUD.ACEPTADA]: { accion: 'iniciar', label: 'Marcar en curso' },
+  [ESTADOS_SOLICITUD.EN_CURSO]: { accion: 'completar', label: 'Marcar completado' },
+}
+
+function TrabajoActivo({ trabajo, onAccion }) {
+  const siguiente = trabajo && SIGUIENTE_PASO[trabajo.status]
   return (
     <section className="flex flex-col gap-4 rounded-xl border border-surface-200 bg-surface-100 p-5 lg:p-6">
       <div className="flex items-center justify-between gap-2">
@@ -188,12 +205,20 @@ function TrabajoActivo({ trabajo }) {
             No tenés un trabajo activo. Cuando aceptes una solicitud, la vas a ver acá y en Mis trabajos.
           </p>
         )}
-        <ButtonLink
-          to={trabajo ? `/solicitudes/${trabajo.id}` : RUTA_TRABAJOS}
-          className="order-last w-full shrink-0 lg:order-0 lg:w-auto"
-        >
-          {trabajo ? 'Ver detalle' : 'Ver en mis trabajos'}
-        </ButtonLink>
+        <div className="order-last flex shrink-0 flex-col gap-2 sm:flex-row lg:order-0">
+          {siguiente && (
+            <Button type="button" onClick={() => onAccion(siguiente.accion, trabajo)} className="w-full lg:w-auto">
+              {siguiente.label}
+            </Button>
+          )}
+          <ButtonLink
+            to={trabajo ? `/solicitudes/${trabajo.id}` : RUTA_TRABAJOS}
+            variant={siguiente ? 'secondary' : 'primary'}
+            className="w-full lg:w-auto"
+          >
+            {trabajo ? 'Ver detalle' : 'Ver en mis trabajos'}
+          </ButtonLink>
+        </div>
         <p className="rounded-[10px] bg-primary-subtle px-4 py-3 text-body text-ink lg:hidden">
           Solo podés tener un trabajo activo a la vez. Mientras lo tengas, no recibís solicitudes nuevas ni podés
           aceptar otras.
@@ -215,33 +240,42 @@ const HORARIO_PARA_TECNICO = {
   ANY: 'Cualquier horario',
 }
 
-// Celular: tarjetas que se tocan enteras. Escritorio: filas con el botón "Ver detalle".
-function ListaParaRevisar({ solicitudes }) {
+// Cada solicitud con Aceptar y Rechazar (los dos piden confirmación) y el link al detalle.
+// Celular: tarjetas con los botones abajo. Escritorio: filas con los botones a la derecha.
+function ListaParaRevisar({ solicitudes, onAccion }) {
   return (
     <ul className="flex flex-col gap-4 lg:gap-0 lg:divide-y lg:divide-surface-200">
       {solicitudes.map((s) => {
         const horas = horasRestantes(s.offer.expiresAt)
         return (
-          <li key={s.id}>
-            <Link
-              to={`/solicitudes/${s.id}`}
-              className="flex flex-col gap-1 rounded-xl border border-surface-200 bg-surface-100 p-4 hover:border-transparent hover:bg-primary-subtle lg:hidden"
-            >
-              <span className="text-body font-semibold text-ink">{s.description}</span>
+          <li
+            key={s.id}
+            className="flex flex-col gap-3 rounded-xl border border-surface-200 bg-surface-100 p-4 lg:flex-row lg:items-center lg:justify-between lg:rounded-none lg:border-0 lg:px-6"
+          >
+            <div className="flex min-w-0 flex-col gap-1">
+              <Link
+                to={`/solicitudes/${s.id}`}
+                className="text-body font-semibold break-words text-ink hover:text-primary hover:underline"
+              >
+                {s.description}
+              </Link>
               <span className="text-body-sm text-ink-muted">
-                {s.neighborhoodName} · {HORARIO_PARA_TECNICO[s.preferredTime]} · quedan {horas} h
+                {getEspecialidadLabel(s.category)} · {s.neighborhoodName} · {HORARIO_PARA_TECNICO[s.preferredTime]} ·
+                quedan {horas} h<span className="hidden lg:inline"> para responder</span>
               </span>
-            </Link>
-            <div className="hidden items-center justify-between gap-3 px-6 py-4 lg:flex">
-              <div className="flex flex-col gap-1">
-                <span className="text-body font-semibold text-ink">{s.description}</span>
-                <span className="text-body-sm text-ink-muted">
-                  {s.neighborhoodName} · {HORARIO_PARA_TECNICO[s.preferredTime]} · quedan {horas} h para responder
-                </span>
-              </div>
-              <ButtonLink to={`/solicitudes/${s.id}`} variant="secondary" className="shrink-0">
-                Ver detalle
-              </ButtonLink>
+            </div>
+            <div className="flex shrink-0 gap-2">
+              <Button type="button" onClick={() => onAccion('aceptar', s)} className="flex-1 lg:flex-none">
+                Aceptar
+              </Button>
+              <Button
+                type="button"
+                variant="danger"
+                onClick={() => onAccion('rechazar', s)}
+                className="flex-1 lg:flex-none"
+              >
+                Rechazar
+              </Button>
             </div>
           </li>
         )
