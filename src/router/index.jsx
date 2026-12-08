@@ -9,6 +9,7 @@ import Login from '../pages/Login.jsx'
 import NotFound from '../pages/NotFound.jsx'
 import Perfil from '../pages/Perfil.jsx'
 import Registro from '../pages/Registro.jsx'
+import ElegirTecnico from '../pages/solicitudes/ElegirTecnico.jsx'
 import NuevaSolicitud from '../pages/solicitudes/NuevaSolicitud.jsx'
 import SolicitudDetalle from '../pages/solicitudes/SolicitudDetalle.jsx'
 import Solicitudes from '../pages/solicitudes/Solicitudes.jsx'
@@ -45,7 +46,10 @@ export const router = createBrowserRouter([
           },
           {
             element: <ProtectedRoute roles={[ROLES.CLIENTE]} />,
-            children: [{ path: '/solicitudes/nueva', element: <NuevaSolicitud />, handle: { barrasPropias: true } }],
+            children: [
+              { path: '/solicitudes/nueva', element: <NuevaSolicitud />, handle: { barrasPropias: true } },
+              { path: '/solicitudes/:id/elegir-tecnico', element: <ElegirTecnico /> },
+            ],
           },
           {
             element: <ProtectedRoute roles={[ROLES.ADMIN]} />,

@@ -21,7 +21,7 @@ import { buscarTecnicos, crearSolicitud } from '../../services/solicitudesServic
 import { validarSolicitud } from '../../utils/validaciones.js'
 
 // Índices del indicador de pasos. "Servicio" se elige en la misma pantalla que "Detalles", y "Confirmar"
-// todavía no tiene pantalla en el Figma: al enviar se vuelve al panel.
+// todavía no tiene pantalla en el Figma: al enviar se pasa a "Mis solicitudes" (Figma C4).
 const PASO_DETALLES = 1
 const PASO_TECNICO = 2
 
@@ -142,7 +142,7 @@ export default function NuevaSolicitud() {
     setCargando(true)
     try {
       await crearSolicitud(armarSolicitud(values, tecnicoElegido.id))
-      navigate('/panel', { state: { aviso: MENSAJES.solicitudCreada } })
+      navigate('/solicitudes', { state: { aviso: MENSAJES.solicitudCreada } })
     } catch (err) {
       const fieldErrors = err.fieldErrors ?? {}
       if (Object.keys(fieldErrors).some((campo) => CAMPOS_DETALLES.includes(campo))) {

@@ -15,11 +15,28 @@ export const getTodasLasSolicitudes = () =>
   USE_MOCK ? mock.getTodasLasSolicitudes() : request(() => api.get('/admin/solicitudes'))
 
 // Contrato, bloque 8: técnicos aprobados y disponibles para ese oficio y barrio. Devuelve un array.
-export const buscarTecnicos = ({ category, neighborhoodId }) =>
+// Con `requestId` (elegir otro técnico para una solicitud existente) excluye a quienes la rechazaron o
+// dejaron vencer su oferta.
+export const buscarTecnicos = ({ category, neighborhoodId, requestId }) =>
   USE_MOCK
-    ? mock.buscarTecnicos({ category, neighborhoodId })
-    : request(() => api.get('/tecnicos', { params: { category, neighborhoodId } }))
+    ? mock.buscarTecnicos({ category, neighborhoodId, requestId })
+    : request(() => api.get('/tecnicos', { params: { category, neighborhoodId, requestId } }))
 
 // Contrato, bloques 9A y 9B: crea la solicitud y la oferta al técnico elegido. Devuelve { id, status, createdAt, offer }.
 export const crearSolicitud = (body) =>
   USE_MOCK ? mock.crearSolicitud(body) : request(() => api.post('/solicitudes', body))
+
+// Contrato, bloques 12A y 12B: el detalle según quién consulta. El técnico asignado recibe además la
+// dirección y el teléfono del cliente mientras el trabajo está ACCEPTED o IN_PROGRESS.
+export const getSolicitud = (id) => (USE_MOCK ? mock.getSolicitud(id) : request(() => api.get(`/solicitudes/${id}`)))
+
+// Contrato, bloque 13: el cliente elige otro técnico para una solicitud PENDING sin oferta vigente.
+export const enviarOferta = (id, technicianId) =>
+  USE_MOCK
+    ? mock.enviarOferta(id, technicianId)
+    : request(() => api.post(`/solicitudes/${id}/ofertas`, { technicianId }))
+
+// Contrato, bloque 19: el cliente cancela en PENDING; el admin, en PENDING o ACCEPTED (e IN_PROGRESS en casos
+// excepcionales).
+export const cancelarSolicitud = (id) =>
+  USE_MOCK ? mock.cancelarSolicitud(id) : request(() => api.patch(`/solicitudes/${id}/cancelar`))
