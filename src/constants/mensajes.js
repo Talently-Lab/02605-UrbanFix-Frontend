@@ -10,7 +10,6 @@ export const MENSAJES = {
   barrioInvalido: 'Elegí un barrio de CABA de la lista.',
   especialidadesObligatorias: 'Elegí al menos una especialidad.',
   barriosObligatorios: 'Elegí al menos un barrio donde trabajás.',
-  terminosObligatorios: 'Para crear tu cuenta tenés que aceptar los términos y la política de privacidad.',
   emailEnUso: 'Ya existe una cuenta con este email.',
   emailEnMayusculas: 'El email debe enviarse únicamente en minúsculas.',
   cuentaCreada: 'Tu cuenta se creó. Iniciá sesión con tu email y contraseña.',

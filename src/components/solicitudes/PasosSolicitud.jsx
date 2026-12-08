@@ -1,9 +1,10 @@
 import { Check } from 'lucide-react'
 
-const PASOS_SOLICITUD = ['Servicio', 'Detalles', 'Elegir técnico', 'Confirmar']
+// Sin el paso "Confirmar": lo pidió UX/UI. Al enviar se pasa directo a Mis solicitudes.
+const PASOS_SOLICITUD = ['Servicio', 'Detalles', 'Elegir técnico']
 
 // Indicador de pasos de "Crear solicitud" (Figma C2/C3). `actual` es el índice del paso en pantalla.
-// Escritorio: círculos numerados con conectores. Celular: barra de segmentos y "Paso N de 4 · Nombre".
+// Escritorio: círculos numerados con conectores. Celular: barra de segmentos y "Paso N de 3 · Nombre".
 export default function PasosSolicitud({ actual }) {
   return (
     <>

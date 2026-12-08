@@ -52,7 +52,7 @@ export const BARRIOS_CABA = [
   'Villa Urquiza',
 ]
 
-// Devuelve el barrio con su escritura oficial si coincide (sin importar mayúsculas ni tildes), o null.
+// Compara nombres de barrio sin importar mayúsculas ni tildes.
 const normalizar = (texto) =>
   texto
     .normalize('NFD')
@@ -60,8 +60,6 @@ const normalizar = (texto) =>
     .trim()
     .toLowerCase()
 
-export const buscarBarrio = (texto) => BARRIOS_CABA.find((barrio) => normalizar(barrio) === normalizar(texto)) ?? null
-
-// Lo mismo, en el catálogo de GET /barrios: devuelve { id, name } o null.
+// Busca en el catálogo de GET /barrios: devuelve { id, name } o null.
 export const buscarEnCatalogo = (barrios, texto) =>
   barrios.find((b) => normalizar(b.name) === normalizar(texto)) ?? null
