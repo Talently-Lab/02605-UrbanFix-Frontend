@@ -163,7 +163,7 @@ function SinSolicitudes() {
 
 function ConSolicitudes({ solicitudes }) {
   const aceptada = solicitudes.find((s) => s.status === ESTADOS_SOLICITUD.ACEPTADA)
-  // Solicitud con una oferta vigente: `offerExpiresAt` llega en el Sprint 6 (propuesta de Backend).
+  // Solicitud con una oferta vigente (`offerExpiresAt` solo viene en ese caso).
   const pendiente = solicitudes.find((s) => s.status === ESTADOS_SOLICITUD.PENDIENTE && s.offerExpiresAt)
   const recientes = [...solicitudes].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, RECIENTES)
   const resumen = ESTADOS_RESUMEN.map((estado) => ({

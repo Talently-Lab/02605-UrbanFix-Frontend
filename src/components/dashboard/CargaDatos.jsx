@@ -2,11 +2,15 @@ import Alert from '../ui/Alert.jsx'
 import Spinner from '../ui/Spinner.jsx'
 
 // Muestra el spinner mientras carga, el error si falló y, si salió bien, el contenido.
-export default function CargaDatos({ loading, error, children }) {
+// `texto` se muestra debajo del spinner (y lo lee el lector de pantalla).
+export default function CargaDatos({ loading, error, texto = 'Cargando…', children }) {
   if (loading) {
     return (
-      <div className="flex justify-center py-16 text-ink-muted">
-        <Spinner className="h-8 w-8" label="Cargando tu panel" />
+      <div className="flex flex-col items-center gap-3 py-16 text-ink-muted" aria-busy="true">
+        <Spinner className="h-8 w-8" label={texto} />
+        <p aria-hidden="true" className="text-body-sm">
+          {texto}
+        </p>
       </div>
     )
   }

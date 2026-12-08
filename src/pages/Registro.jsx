@@ -11,6 +11,7 @@ import { MATRICULAS } from '../constants/especialidades.js'
 import { MENSAJES } from '../constants/mensajes.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useAsync } from '../hooks/useAsync.js'
+import { useValidacionInline } from '../hooks/useValidacionInline.js'
 import { ROLES } from '../router/roles.js'
 import { getBarrios } from '../services/catalogosService.js'
 import { guardarCredenciales } from '../utils/credenciales.js'
@@ -65,9 +66,17 @@ export default function Registro() {
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  const setValue = (name, value) => setValues({ ...values, [name]: value })
+  const { alSalir, alCambiar } = useValidacionInline(validarRegistro, values, setErrors)
+
+  // `campo` es la clave del error cuando no coincide con el nombre del valor (las matrículas).
+  const setValue = (name, value, campo = name) => {
+    const siguientes = { ...values, [name]: value }
+    setValues(siguientes)
+    alCambiar(campo, siguientes)
+  }
   const handleChange = (e) => setValue(e.target.name, e.target.type === 'checkbox' ? e.target.checked : e.target.value)
-  const handleLicense = (codigo) => (e) => setValue('licenses', { ...values.licenses, [codigo]: e.target.value })
+  const handleLicense = (codigo) => (e) =>
+    setValue('licenses', { ...values.licenses, [codigo]: e.target.value }, `license-${codigo}`)
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -102,7 +111,7 @@ export default function Registro() {
     <div className="flex flex-col gap-4.5">
       <h1 className="text-h3 text-ink">Creá tu cuenta</h1>
 
-      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4.5">
+      <form onSubmit={handleSubmit} onBlur={alSalir} noValidate className="flex flex-col gap-4.5">
         {formError && <Alert variant="error">{formError}</Alert>}
 
         <fieldset>

@@ -15,6 +15,7 @@ import { DESCRIPCION_SERVICIO, ESPECIALIDADES, getEspecialidadLabel } from '../.
 import { MENSAJES } from '../../constants/mensajes.js'
 import { getHorarioLabel, HORARIOS } from '../../constants/solicitudes.js'
 import { useAsync } from '../../hooks/useAsync.js'
+import { useValidacionInline } from '../../hooks/useValidacionInline.js'
 import { PROBLEMAS } from '../../services/apiError.js'
 import { getBarrios } from '../../services/catalogosService.js'
 import { buscarTecnicos, crearSolicitud } from '../../services/solicitudesService.js'
@@ -84,7 +85,7 @@ const Opcional = ({ children }) => (
 export default function NuevaSolicitud() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const { data: barrios } = useAsync(getBarrios)
+  const { data: barrios, loading: cargandoBarrios } = useAsync(getBarrios)
 
   const [paso, setPaso] = useState(PASO_DETALLES)
   const [values, setValues] = useState(() => valoresIniciales(searchParams.get('categoria')))
@@ -98,7 +99,13 @@ export default function NuevaSolicitud() {
   const servicio = values.category ? getEspecialidadLabel(values.category) : ''
   const tecnicoElegido = tecnicos.find((t) => t.id === tecnicoId)
 
-  const handleChange = (e) => setValues({ ...values, [e.target.name]: e.target.value })
+  const { alSalir, alCambiar } = useValidacionInline(validarSolicitud, values, setErrors)
+
+  const handleChange = (e) => {
+    const siguientes = { ...values, [e.target.name]: e.target.value }
+    setValues(siguientes)
+    alCambiar(e.target.name, siguientes)
+  }
 
   const irAlPaso = (nuevo) => {
     setPaso(nuevo)
@@ -200,8 +207,10 @@ export default function NuevaSolicitud() {
             errors={errors}
             formError={formError}
             barrios={barrios ?? []}
+            cargandoBarrios={cargandoBarrios}
             cargando={cargando}
             onChange={handleChange}
+            onBlur={alSalir}
             onSubmit={handleContinuar}
             resumen={<Resumen values={values} servicio={servicio} barrio={barrio} paso={paso} />}
           />
@@ -249,7 +258,18 @@ function Encabezado({ titulo, children }) {
   )
 }
 
-function PasoDetalles({ values, errors, formError, barrios, cargando, onChange, onSubmit, resumen }) {
+function PasoDetalles({
+  values,
+  errors,
+  formError,
+  barrios,
+  cargandoBarrios,
+  cargando,
+  onChange,
+  onBlur,
+  onSubmit,
+  resumen,
+}) {
   const opcionesBarrio = barrios.map((b) => ({ value: b.id, label: b.name }))
   const etiqueta = 'text-label font-semibold text-ink lg:text-body'
 
@@ -262,6 +282,7 @@ function PasoDetalles({ values, errors, formError, barrios, cargando, onChange, 
       <div className="grid items-start gap-4 lg:grid-cols-[1fr_19.9375rem]">
         <form
           onSubmit={onSubmit}
+          onBlur={onBlur}
           noValidate
           className="flex flex-col gap-10 lg:gap-6 lg:rounded-xl lg:border lg:border-surface-200 lg:bg-surface-100 lg:p-8"
         >
@@ -302,7 +323,8 @@ function PasoDetalles({ values, errors, formError, barrios, cargando, onChange, 
               label="Barrio"
               name="neighborhoodId"
               options={opcionesBarrio}
-              placeholder="Elegí tu barrio"
+              placeholder={cargandoBarrios ? 'Cargando barrios…' : 'Elegí tu barrio'}
+              disabled={cargandoBarrios}
               value={values.neighborhoodId}
               onChange={onChange}
               error={errors.neighborhoodId}

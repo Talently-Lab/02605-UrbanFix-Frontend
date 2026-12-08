@@ -1,8 +1,11 @@
 // Grupo de chips de selección única (Figma: Chip-selection, variantes Default y Selected).
 // Son radios: con las flechas del teclado se pasa de una opción a otra.
-export default function ChipsSeleccion({ name, options, value, onChange, className = '' }) {
+// `enUnaFila`: en celular los chips quedan en una sola fila que se desliza de costado (en escritorio bajan de línea).
+export default function ChipsSeleccion({ name, options, value, onChange, enUnaFila = false, className = '' }) {
   return (
-    <div className={`flex flex-wrap gap-2 ${className}`}>
+    <div
+      className={`flex gap-2 ${enUnaFila ? 'flex-nowrap lg:flex-wrap [&>label]:shrink-0' : 'flex-wrap'} ${className}`}
+    >
       {options.map((option) => {
         const elegido = value === option.value
         return (

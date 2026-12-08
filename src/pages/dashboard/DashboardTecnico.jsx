@@ -19,7 +19,7 @@ import { horasRestantes, primerNombre } from '../../utils/fechas.js'
 // Aceptada y En curso cuentan como trabajo activo; el técnico tiene como máximo uno (definición 4B).
 const ESTADOS_ACTIVOS = [ESTADOS_SOLICITUD.ACEPTADA, ESTADOS_SOLICITUD.EN_CURSO]
 
-// "Mis trabajos" todavía no existe: mientras tanto, los links van al listado de solicitudes.
+// "Mis trabajos" no tiene pantalla propia: el trabajo activo y el historial están en /solicitudes.
 const RUTA_TRABAJOS = '/solicitudes'
 
 // Figma T1 - Dashboard técnico y T1 - Dashboard técnico - mobile.
