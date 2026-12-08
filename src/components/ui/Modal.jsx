@@ -10,6 +10,13 @@ export default function Modal({ open, title, onClose, children, footer }) {
     if (!open && dialog.open) dialog.close()
   }, [open])
 
+  // Escape: en vez de dejar que el navegador cierre el diálogo por su cuenta, se pasa por onClose. Así quien lo
+  // usa decide si se cierra (por ejemplo, ConfirmDialog no se cierra mientras está enviando).
+  const handleCancel = (e) => {
+    e.preventDefault()
+    onClose()
+  }
+
   // Cerrar al hacer clic en el fondo oscuro (fuera del contenido).
   const handleClick = (e) => {
     if (e.target === dialogRef.current) onClose()
@@ -19,6 +26,7 @@ export default function Modal({ open, title, onClose, children, footer }) {
     <dialog
       ref={dialogRef}
       onClose={onClose}
+      onCancel={handleCancel}
       onClick={handleClick}
       aria-labelledby={titleId}
       className="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg p-0 shadow-xl backdrop:bg-surface-dark/60"
