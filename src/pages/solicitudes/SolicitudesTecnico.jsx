@@ -2,10 +2,12 @@ import CargaDatos from '../../components/dashboard/CargaDatos.jsx'
 import SolicitudCard from '../../components/solicitudes/SolicitudCard.jsx'
 import Button from '../../components/ui/Button.jsx'
 import ButtonLink from '../../components/ui/ButtonLink.jsx'
+import Alert from '../../components/ui/Alert.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
 import { getHorarioLabel, ESTADOS_SOLICITUD } from '../../constants/solicitudes.js'
 import { useAccionesTecnico } from '../../hooks/useAccionesTecnico.jsx'
 import { useAsync } from '../../hooks/useAsync.js'
+import { useAvisoDeNavegacion } from '../../hooks/useAvisoDeNavegacion.js'
 import { getMisTrabajos, getSolicitudesParaRevisar } from '../../services/solicitudesService.js'
 import { formatFechaCorta, formatFechaHora } from '../../utils/fechas.js'
 
@@ -36,6 +38,8 @@ function fechaTrabajo(t) {
 export default function SolicitudesTecnico() {
   const paraRevisar = useAsync(getSolicitudesParaRevisar)
   const trabajos = useAsync(getMisTrabajos)
+  // Aviso que deja el detalle (por ejemplo, después de rechazar una solicitud).
+  const avisoInicial = useAvisoDeNavegacion()
   const acciones = useAccionesTecnico(() => {
     paraRevisar.recargar()
     trabajos.recargar()
@@ -53,7 +57,7 @@ export default function SolicitudesTecnico() {
         </p>
       </div>
 
-      {acciones.aviso}
+      {acciones.aviso ?? (avisoInicial && <Alert variant="success">{avisoInicial}</Alert>)}
 
       <Bloque titulo="Trabajo activo">
         <CargaDatos loading={trabajos.loading} error={trabajos.error}>

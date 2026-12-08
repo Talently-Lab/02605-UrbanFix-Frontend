@@ -43,8 +43,7 @@ const ofertaVigente = (s) =>
   s.offer.expiresAt > new Date().toISOString()
 
 // Simula GET /solicitudes/mias: las solicitudes del cliente autenticado (bloque 10). Sin datos del técnico
-// hasta que acepta (RN-015 y RN-032). `offerExpiresAt` (vencimiento de la oferta vigente, o null) lo propuso
-// Backend para el Sprint 6: todavía no figura en el contrato.
+// hasta que acepta (RN-015 y RN-032). `offerExpiresAt` es el vencimiento de la oferta vigente, o null.
 export async function getMisSolicitudes() {
   await wait()
   const clientId = getCurrentUserId()

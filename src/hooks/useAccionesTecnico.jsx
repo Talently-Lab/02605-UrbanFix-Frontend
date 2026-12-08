@@ -45,7 +45,7 @@ const ACCIONES = {
 
 // Maneja las acciones del técnico sobre una solicitud: pide confirmación, la envía y muestra el resultado.
 // Si falla (por ejemplo, la oferta venció o la tomó otro técnico: 409), muestra el error y llama igual a
-// `onCambio` para que la lista se actualice.
+// `onCambio({ accion, ok })` para que la lista se actualice.
 // Devuelve `pedir(accion, solicitud)`, el diálogo y el aviso, que cada pantalla ubica donde corresponde.
 export function useAccionesTecnico(onCambio) {
   const [pendiente, setPendiente] = useState(null)
@@ -61,15 +61,17 @@ export function useAccionesTecnico(onCambio) {
 
   const confirmar = async () => {
     setEnviando(true)
+    let ok = false
     try {
       await accion.ejecutar(pendiente.solicitud.id)
       setResultado({ variant: 'success', texto: accion.exito })
+      ok = true
     } catch (err) {
       setResultado({ variant: 'error', texto: err.message })
     } finally {
       setEnviando(false)
       setPendiente(null)
-      onCambio()
+      onCambio({ accion: pendiente.accion, ok })
     }
   }
 

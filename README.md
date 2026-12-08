@@ -51,6 +51,7 @@ Sin `.env`, la app funciona igual con los datos simulados.
 | `/panel`, `/perfil`                | Cualquier usuario autenticado               |
 | `/solicitudes`, `/solicitudes/:id` | Cliente y técnico                           |
 | `/solicitudes/nueva`               | Cliente                                     |
+| `/solicitudes/:id/elegir-tecnico`  | Cliente                                     |
 | `/admin`, `/admin/tecnicos`        | Administrador                               |
 
 Las rutas y sus permisos se definen en `src/router/index.jsx`; los roles, en `src/router/roles.js`.
@@ -64,8 +65,8 @@ Todas las llamadas pasan por servicios en `src/services/`; las pantallas no sabe
 - `apiError.js`: error con el formato del contrato (RFC 9457). `message` es el `detail` que se muestra; `fieldErrors` trae el error de cada campo del formulario.
 - `authService.js`: login, registro (un solo endpoint con el rol en el body) y datos del usuario (`/usuarios/me`). El registro no devuelve token: después se inicia sesión.
 - `catalogosService.js`: catálogo de barrios de CABA (`/barrios`).
-- `solicitudesService.js`: listados de solicitudes para cada rol (mis solicitudes, para revisar, mis trabajos y todas para el admin).
-- `adminService.js`: usuarios, perfiles técnicos y aprobación o rechazo para el panel de administración.
+- `solicitudesService.js`: listados de solicitudes para cada rol (mis solicitudes, para revisar, mis trabajos y todas para el admin), detalle, creación, elegir otro técnico, aceptar, rechazar, iniciar, completar y cancelar.
+- `adminService.js`: usuarios (con filtros por rol y estado de la cuenta), perfiles técnicos y aprobación o rechazo para el panel de administración.
 - `authMock.js` y `solicitudesMock.js`: backend simulado en `localStorage`, con la misma forma de respuesta que el contrato de la API.
 
 Los valores de roles (`CLIENT`, `TECHNICIAN`, `ADMIN`) y estados siguen el contrato de Backend; los textos en pantalla están en español.
@@ -75,6 +76,8 @@ Los valores de roles (`CLIENT`, `TECHNICIAN`, `ADMIN`) y estados siguen el contr
 > - Registro en `/registro` como cliente o técnico (no hay registro de Admin). Los técnicos quedan **pendientes de aprobación** y solo ven `/cuenta-en-revision` hasta que el Admin los apruebe en `/admin/tecnicos`.
 > - Admin de prueba (simula el seed del backend): `admin@urbanfix.com` / `admin1234`.
 > - Para ver los dashboards con datos: iniciar sesión como cliente o técnico, ejecutar `urbanfixMock.cargarEjemplos()` en la consola del navegador y recargar. `urbanfixMock.borrarSolicitudes()` vuelve al estado vacío. Solo existe en desarrollo.
+> - Para probar el error al aceptar una oferta que ya no está disponible: como técnico, ejecutar `urbanfixMock.vencerMisOfertas()` y, sin recargar, tocar Aceptar. Se muestra el error y la lista se actualiza.
+> - Las ofertas de ejemplo van a técnicos que no existen: para que un técnico real reciba una, crear la solicitud desde un cliente del mismo oficio y barrio.
 > - Para empezar de cero, borrar `urbanfix:users-v2`, `urbanfix:solicitudes-v1` y `urbanfix:token` en DevTools → Application → Local Storage.
 > - Los textos de error están en `src/constants/mensajes.js` y son provisorios hasta tener los del Kit del cliente.
 

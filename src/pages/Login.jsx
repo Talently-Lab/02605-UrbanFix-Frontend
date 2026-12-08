@@ -4,6 +4,7 @@ import Alert from '../components/ui/Alert.jsx'
 import Button from '../components/ui/Button.jsx'
 import Input from '../components/ui/Input.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
+import { useValidacionInline } from '../hooks/useValidacionInline.js'
 import { guardarCredenciales } from '../utils/credenciales.js'
 import { validarLogin } from '../utils/validaciones.js'
 
@@ -21,7 +22,13 @@ export default function Login() {
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  const handleChange = (e) => setValues({ ...values, [e.target.name]: e.target.value })
+  const { alSalir, alCambiar } = useValidacionInline(validarLogin, values, setErrors)
+
+  const handleChange = (e) => {
+    const siguientes = { ...values, [e.target.name]: e.target.value }
+    setValues(siguientes)
+    alCambiar(e.target.name, siguientes)
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -49,7 +56,7 @@ export default function Login() {
     <div className="flex flex-col gap-4.5">
       <h1 className="text-h3 text-ink">Ingresá a tu cuenta</h1>
 
-      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4.5">
+      <form onSubmit={handleSubmit} onBlur={alSalir} noValidate className="flex flex-col gap-4.5">
         {formError ? <Alert variant="error">{formError}</Alert> : aviso && <Alert variant="success">{aviso}</Alert>}
         <Input
           label="Correo electrónico"
