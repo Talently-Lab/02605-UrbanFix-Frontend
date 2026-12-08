@@ -52,6 +52,17 @@ export const getCurrentUserId = () => getUserIdFromToken(getToken())
 // Para los datos de ejemplo de la consola (solicitudesMock).
 export const findUser = (id) => readUsers().find((u) => u.id === id)
 
+const estaSuspendida = (user) => user.accountStatus === 'SUSPENDED'
+const errorCuentaSuspendida = () =>
+  new ApiError({ type: PROBLEMAS.CUENTA_SUSPENDIDA, status: 403, detail: MENSAJES.cuentaSuspendida })
+
+// Para la suspensión y la reactivación (adminMock).
+export function setAccountStatus(id, accountStatus) {
+  const users = readUsers()
+  users.find((u) => u.id === id).accountStatus = accountStatus
+  saveUsers(users)
+}
+
 // Barrios del técnico como { id, name }. Los usuarios guardados antes de este cambio tienen los nombres.
 const barriosDe = (technician) =>
   technician.neighborhoodIds
@@ -126,6 +137,8 @@ export async function login(email, password) {
   if (!user) {
     throw new ApiError({ type: PROBLEMAS.CREDENCIALES, status: 401, detail: MENSAJES.credencialesInvalidas })
   }
+  // Con las credenciales correctas, una cuenta suspendida recibe 403 (D-051).
+  if (estaSuspendida(user)) throw errorCuentaSuspendida()
   // La respuesta trae el login anterior (null si es el primero) y se guarda el actual (contrato, bloque 4).
   const respuesta = {
     accessToken: crearToken(user.id),
@@ -143,6 +156,8 @@ export async function getMe() {
   await wait()
   const user = findUser(getCurrentUserId())
   if (!user) throw new ApiError({ type: PROBLEMAS.SESION_INVALIDA, status: 401, detail: MENSAJES.sesionInvalida })
+  // La suspensión bloquea aunque el token siga vigente (D-051).
+  if (estaSuspendida(user)) throw errorCuentaSuspendida()
   return toUser(user)
 }
 

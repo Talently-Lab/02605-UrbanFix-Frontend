@@ -9,8 +9,7 @@ import { normalizarEmail, telefonoInternacional } from '../utils/formato.js'
 const AuthContext = createContext(null)
 
 // Arma el body de POST /auth/register según el rol (contrato, bloques 2 y 3).
-// El teléfono es obligatorio para los dos roles. PENDIENTE (matriz de reglas): el formulario todavía pide
-// el barrio del cliente, pero el contrato no lo acepta y rechaza los campos de más, así que no se envía.
+// El teléfono es obligatorio para los dos roles.
 function armarRegistro({ role, name, email, password, phone, phoneType, specialties, licenses, neighborhoods }) {
   const comunes = {
     name: name.trim(),
@@ -44,9 +43,13 @@ export function AuthProvider({ children }) {
 
   // true si no se pudo recuperar la sesión por un problema de conexión o del servidor.
   const [sessionError, setSessionError] = useState(false)
+  // Motivo por el que se cerró la sesión sin que la persona la cerrara (por ejemplo, cuenta suspendida).
+  // Lo muestra el login.
+  const [avisoSesion, setAvisoSesion] = useState('')
 
-  // Pide el usuario dueño del token guardado (GET /usuarios/me). Solo un 401 (token vencido o inválido)
-  // borra el token: si falla la conexión o el servidor, la sesión se conserva para reintentar.
+  // Pide el usuario dueño del token guardado (GET /usuarios/me). Un 401 (token vencido o inválido) o una
+  // cuenta suspendida (403, D-051) borran el token: si falla la conexión o el servidor, la sesión se
+  // conserva para reintentar.
   const recuperarSesion = useCallback(() => {
     const savedToken = getToken()
     if (!savedToken) return
@@ -56,7 +59,10 @@ export function AuthProvider({ children }) {
         setUser(currentUser)
       })
       .catch((err) => {
-        if (err.status === 401) clearToken()
+        if (err.type === PROBLEMAS.CUENTA_SUSPENDIDA) {
+          clearToken()
+          setAvisoSesion(err.message)
+        } else if (err.status === 401) clearToken()
         else setSessionError(true)
       })
       .finally(() => setLoading(false))
@@ -75,6 +81,7 @@ export function AuthProvider({ children }) {
   const login = async (email, password) => {
     const { accessToken, user: currentUser } = await loginRequest(normalizarEmail(email), password)
     saveToken(accessToken)
+    setAvisoSesion('')
     setToken(accessToken)
     setUser(currentUser)
     return currentUser
@@ -99,7 +106,9 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, sessionError, reintentarSesion, login, register, logout }}>
+    <AuthContext.Provider
+      value={{ user, token, loading, sessionError, avisoSesion, reintentarSesion, login, register, logout }}
+    >
       {children}
     </AuthContext.Provider>
   )

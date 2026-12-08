@@ -36,7 +36,7 @@ function textoEstado(s) {
     case ESTADOS_SOLICITUD.PENDIENTE:
       return s.offerExpiresAt
         ? `Esperando la respuesta del técnico hasta el ${formatFechaHora(s.offerExpiresAt)}.`
-        : 'El técnico la rechazó o no respondió a tiempo. Elegí otro técnico para seguir.'
+        : 'El técnico la rechazó, no respondió a tiempo o dejó de estar disponible. Elegí otro técnico para seguir.'
     case ESTADOS_SOLICITUD.ACEPTADA:
       return `${s.technicianName} aceptó tu solicitud. Coordiná la visita: el teléfono está en el detalle.`
     case ESTADOS_SOLICITUD.EN_CURSO:

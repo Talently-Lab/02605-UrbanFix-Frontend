@@ -13,7 +13,8 @@ import { MENSAJES } from '../constants/mensajes.js'
 import { ESTADOS_SOLICITUD } from '../constants/solicitudes.js'
 import { useAsync } from '../hooks/useAsync.js'
 import { ROLE_LABELS, ROLES } from '../router/roles.js'
-import { getUsuarios } from '../services/adminService.js'
+import { getUsuarios, reactivarUsuario, suspenderUsuario } from '../services/adminService.js'
+import { PROBLEMAS } from '../services/apiError.js'
 import { cancelarSolicitud, getTodasLasSolicitudes } from '../services/solicitudesService.js'
 import { formatFechaCorta } from '../utils/fechas.js'
 
@@ -58,7 +59,7 @@ export default function Admin() {
       <div className="flex flex-col gap-2">
         <h1 className="text-h4 text-ink lg:text-h3">Administración</h1>
         <p className="text-body text-ink-muted">
-          Consultá los usuarios y moderá las solicitudes. La aprobación de técnicos está en{' '}
+          Consultá y moderá las cuentas y las solicitudes. La aprobación de técnicos está en{' '}
           <Link to="/admin/tecnicos" className="font-semibold text-primary hover:underline">
             Técnicos
           </Link>
@@ -99,13 +100,67 @@ export default function Admin() {
   )
 }
 
-// --- Usuarios (contrato, bloque 20) ---
+// --- Usuarios (contrato, bloques 20, 25 y 26) ---
+
+// Solo se suspenden y reactivan cuentas de clientes y técnicos (D-027).
+const ADMINISTRABLE = [ROLES.CLIENTE, ROLES.TECNICO]
+
+// Qué pasa al suspender cada rol (D-041, D-049, D-052). Se muestra en la confirmación.
+const EFECTOS_SUSPENSION = {
+  [ROLES.CLIENTE]:
+    'No va a poder iniciar sesión. Sus solicitudes pendientes y aceptadas se cancelan, y no se recuperan si la reactivás.',
+  [ROLES.TECNICO]:
+    'No va a poder iniciar sesión ni recibir solicitudes. Si tiene un trabajo aceptado, vuelve a quedar pendiente para que el cliente elija a otro técnico, y las solicitudes que tenía para revisar vuelven a sus clientes.',
+}
 
 function PestanaUsuarios() {
   const [role, setRole] = useState('')
   const [accountStatus, setAccountStatus] = useState('')
   const cargar = useCallback(() => getUsuarios({ role, accountStatus }), [role, accountStatus])
-  const { data, loading, error } = useAsync(cargar)
+  const { data, loading, error, recargar } = useAsync(cargar)
+
+  // { usuario, accion: 'suspender' | 'reactivar', conTrabajoEnCurso }
+  const [pendiente, setPendiente] = useState(null)
+  const [enviando, setEnviando] = useState(false)
+  const [errorAccion, setErrorAccion] = useState('')
+  const [aviso, setAviso] = useState('')
+
+  const pedir = (usuario, accion) => {
+    setAviso('')
+    setErrorAccion('')
+    setPendiente({ usuario, accion, conTrabajoEnCurso: false })
+  }
+  const cerrar = () => {
+    setPendiente(null)
+    setErrorAccion('')
+  }
+
+  const confirmar = async () => {
+    const { usuario, accion, conTrabajoEnCurso } = pendiente
+    setEnviando(true)
+    setErrorAccion('')
+    try {
+      if (accion === 'suspender') {
+        await suspenderUsuario(usuario.id, { confirmarCancelacion: conTrabajoEnCurso })
+        setAviso(MENSAJES.usuarioSuspendido(usuario.name))
+      } else {
+        await reactivarUsuario(usuario.id)
+        setAviso(MENSAJES.usuarioReactivado(usuario.name))
+      }
+      cerrar()
+      recargar()
+    } catch (err) {
+      // Tiene trabajos en curso: el backend pide confirmar que se cancelan (bloque 25). El diálogo cambia
+      // para pedir esa segunda confirmación en vez de mostrar el error.
+      if (accion === 'suspender' && !conTrabajoEnCurso && err.type === PROBLEMAS.ESTADO_INVALIDO) {
+        setPendiente({ ...pendiente, conTrabajoEnCurso: true })
+      } else {
+        setErrorAccion(err.message)
+      }
+    } finally {
+      setEnviando(false)
+    }
+  }
 
   return (
     <>
@@ -128,15 +183,64 @@ function PestanaUsuarios() {
         />
       </div>
 
+      {aviso && <Alert variant="success">{aviso}</Alert>}
+
       <CargaDatos loading={loading} error={error}>
         {data?.length === 0 ? (
           <EmptyState title="No hay usuarios con estos filtros" />
         ) : (
-          <TablaUsuarios usuarios={data ?? []} />
+          <TablaUsuarios usuarios={data ?? []} onAccion={pedir} />
         )}
       </CargaDatos>
+
+      <ConfirmDialog
+        open={Boolean(pendiente)}
+        loading={enviando}
+        error={errorAccion}
+        onConfirm={confirmar}
+        onClose={cerrar}
+        {...textosConfirmacion(pendiente)}
+      />
     </>
   )
+}
+
+// Título, botón y texto del diálogo según la acción. Con trabajos en curso, la segunda confirmación avisa que
+// se cancelan (D-026: cancelar un trabajo en curso es un caso excepcional).
+function textosConfirmacion(pendiente) {
+  if (!pendiente) return {}
+  const { usuario, accion, conTrabajoEnCurso } = pendiente
+  if (accion === 'reactivar') {
+    return {
+      title: `¿Reactivar a ${usuario.name}?`,
+      confirmLabel: 'Sí, reactivar',
+      children: (
+        <p>
+          Vuelve a poder iniciar sesión. Las solicitudes que se cancelaron al suspender la cuenta no se recuperan.
+          {usuario.role === ROLES.TECNICO && ' Para recibir solicitudes también tiene que estar aprobado.'}
+        </p>
+      ),
+    }
+  }
+  if (conTrabajoEnCurso) {
+    return {
+      title: `${usuario.name} tiene un trabajo en curso`,
+      confirmLabel: 'Suspender y cancelar',
+      variant: 'danger',
+      children: (
+        <p>
+          Para suspender la cuenta hay que cancelar los trabajos que están en curso. Hacelo solo en un caso excepcional
+          (por ejemplo, un problema de seguridad). ¿Querés suspenderla y cancelarlos?
+        </p>
+      ),
+    }
+  }
+  return {
+    title: `¿Suspender a ${usuario.name}?`,
+    confirmLabel: 'Sí, suspender',
+    variant: 'danger',
+    children: <p>{EFECTOS_SUSPENSION[usuario.role]}</p>,
+  }
 }
 
 function EstadoCuenta({ estado }) {
@@ -151,8 +255,25 @@ function EstadoCuenta({ estado }) {
   )
 }
 
+// Suspender en las cuentas activas y Reactivar en las suspendidas. Las cuentas de admin no tienen acción.
+function AccionCuenta({ usuario, onAccion, className = '' }) {
+  if (!ADMINISTRABLE.includes(usuario.role)) return null
+  const suspendida = usuario.accountStatus === 'SUSPENDED'
+  return (
+    <Button
+      type="button"
+      variant={suspendida ? 'secondary' : 'danger'}
+      onClick={() => onAccion(usuario, suspendida ? 'reactivar' : 'suspender')}
+      className={`h-10 px-4 ${className}`}
+    >
+      {suspendida ? 'Reactivar' : 'Suspender'}
+      <span className="sr-only"> a {usuario.name}</span>
+    </Button>
+  )
+}
+
 // Celular: una tarjeta por usuario. Escritorio: tabla.
-function TablaUsuarios({ usuarios }) {
+function TablaUsuarios({ usuarios, onAccion }) {
   return (
     <>
       <p className="text-body-sm text-ink-muted" aria-live="polite">
@@ -170,6 +291,7 @@ function TablaUsuarios({ usuarios }) {
               {ROLE_LABELS[u.role]}
               {u.createdAt && ` · Desde el ${formatFechaCorta(u.createdAt)}`}
             </span>
+            <AccionCuenta usuario={u} onAccion={onAccion} className="mt-2 w-full" />
           </li>
         ))}
       </ul>
@@ -190,8 +312,11 @@ function TablaUsuarios({ usuarios }) {
               <th scope="col" className="px-2 py-3">
                 CUENTA
               </th>
-              <th scope="col" className="py-3 pr-6 pl-2">
+              <th scope="col" className="px-2 py-3">
                 ALTA
+              </th>
+              <th scope="col" className="py-3 pr-6 pl-2">
+                <span className="sr-only">Acciones</span>
               </th>
             </tr>
           </thead>
@@ -204,8 +329,11 @@ function TablaUsuarios({ usuarios }) {
                 <td className="px-2 py-4">
                   <EstadoCuenta estado={u.accountStatus} />
                 </td>
-                <td className="py-4 pr-6 pl-2 text-body-sm text-ink-muted">
+                <td className="px-2 py-4 text-body-sm text-ink-muted">
                   {u.createdAt ? formatFechaCorta(u.createdAt) : '—'}
+                </td>
+                <td className="py-4 pr-6 pl-2 text-right">
+                  <AccionCuenta usuario={u} onAccion={onAccion} />
                 </td>
               </tr>
             ))}

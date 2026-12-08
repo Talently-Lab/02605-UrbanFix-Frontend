@@ -389,6 +389,52 @@ export async function completarTrabajo(id) {
   })
 }
 
+// --- Efectos de suspender una cuenta (contrato, bloque 25) ---
+
+// Aplica a las solicitudes los efectos de suspender a `usuario`. Si tiene trabajos IN_PROGRESS y no se
+// confirmó su cancelación, devuelve 409 sin cambiar nada.
+// - Técnico (D-041, D-049): su trabajo ACCEPTED vuelve a PENDING sin técnico; el IN_PROGRESS se cancela; sus
+//   ofertas pendientes pasan a RELEASED (o EXPIRED si ya vencieron).
+// - Cliente (D-052): sus solicitudes PENDING, ACCEPTED e IN_PROGRESS se cancelan.
+export function aplicarSuspension(usuario, { confirmarEnCurso, adminId }) {
+  const solicitudes = readSolicitudes()
+  const esTecnico = usuario.role === ROLES.TECNICO
+  const esSuya = (s) => (esTecnico ? s.technicianId === usuario.id : s.clientId === usuario.id)
+  if (!confirmarEnCurso && solicitudes.some((s) => esSuya(s) && s.status === ESTADOS_SOLICITUD.EN_CURSO)) {
+    throw conflicto(PROBLEMAS.ESTADO_INVALIDO, MENSAJES.estadoNoPermitido)
+  }
+
+  const ahora = ahoraISO()
+  const cancelar = (s) => {
+    if (s.offer?.status === 'PENDING') s.offer.status = estadoOferta(s.offer) === 'EXPIRED' ? 'EXPIRED' : 'CANCELLED'
+    s.status = ESTADOS_SOLICITUD.CANCELADA
+    s.cancelledAt = ahora
+    s.cancelledById = adminId
+  }
+
+  for (const s of solicitudes) {
+    if (esTecnico && s.technicianId === usuario.id && s.status === ESTADOS_SOLICITUD.ACEPTADA) {
+      s.status = ESTADOS_SOLICITUD.PENDIENTE
+      s.technicianId = null
+      s.technicianName = null
+      if (s.offer) s.offer.unassignedAt = ahora
+    } else if (esTecnico && s.technicianId === usuario.id && s.status === ESTADOS_SOLICITUD.EN_CURSO) {
+      cancelar(s)
+    } else if (esTecnico && s.offer?.status === 'PENDING' && s.offer.technicianId === usuario.id) {
+      s.offer.status = estadoOferta(s.offer) === 'EXPIRED' ? 'EXPIRED' : 'RELEASED'
+    } else if (!esTecnico && s.clientId === usuario.id && ESTADOS_CANCELABLES_POR_ADMIN.includes(s.status)) {
+      cancelar(s)
+    }
+  }
+  saveSolicitudes(solicitudes)
+}
+
+const ESTADOS_CANCELABLES_POR_ADMIN = [
+  ESTADOS_SOLICITUD.PENDIENTE,
+  ESTADOS_SOLICITUD.ACEPTADA,
+  ESTADOS_SOLICITUD.EN_CURSO,
+]
+
 // --- Datos de ejemplo (solo en desarrollo) ---
 
 const horasDesdeAhora = (horas) => new Date(Date.now() + horas * 60 * 60 * 1000).toISOString()
