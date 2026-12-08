@@ -123,7 +123,7 @@ export default function MisSolicitudes() {
                   options={filtros}
                   value={filtro}
                   onChange={(e) => setFiltro(e.target.value)}
-                  className="flex-nowrap lg:flex-wrap [&>label]:shrink-0"
+                  enUnaFila
                 />
               </div>
             </fieldset>
@@ -136,7 +136,7 @@ export default function MisSolicitudes() {
                   <li key={s.id}>
                     <SolicitudCard solicitud={s} estado={textoEstado(s)} destacarEstado={sinTecnico(s)}>
                       {sinTecnico(s) && (
-                        <ButtonLink to={`/solicitudes/${s.id}/elegir-tecnico`} className="flex-1 sm:flex-none">
+                        <ButtonLink to={`/solicitudes/${s.id}/elegir-tecnico`} className="w-full sm:w-auto">
                           Elegir otro técnico
                         </ButtonLink>
                       )}

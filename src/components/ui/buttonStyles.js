@@ -15,7 +15,7 @@ const SIZES = {
 }
 
 const BASE =
-  'inline-flex h-12 items-center justify-center gap-2 px-5 font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:text-ink-muted'
+  'inline-flex h-12 items-center justify-center gap-2 px-5 font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:text-ink-muted'
 
 // Clases de Button y ButtonLink, para que un link se vea igual que un botón.
 // Los links no tienen estado `enabled`, así que en ellos el hover se aplica siempre.
