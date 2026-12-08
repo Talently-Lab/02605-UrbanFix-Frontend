@@ -2,7 +2,19 @@
 
 Plataforma web que conecta a clientes que necesitan servicios técnicos con técnicos independientes. Proyecto del equipo O2605 (Talently Lab).
 
-**Stack:** React + JavaScript, Vite, Tailwind CSS v4, React Router. Despliegue previsto en Vercel.
+**Stack:** React + JavaScript, Vite, Tailwind CSS v4, React Router.
+
+**Demo:** https://urban-fix-frontend-nine.vercel.app
+
+## Despliegue
+
+La app está publicada en Vercel y se vuelve a desplegar sola con cada merge a `main`. `vercel.json` redirige todas las rutas a `index.html`, para que las rutas de React Router funcionen al recargar o al abrir un link directo.
+
+Por ahora el despliegue no define variables de entorno, así que usa los **datos simulados**:
+
+- Cada persona arranca sin datos y solo ve lo que carga en su navegador (se guarda en `localStorage`).
+- `urbanfixMock` (datos de ejemplo desde la consola) no existe en Vercel: solo está en desarrollo. Para probar, se crean las cuentas y las solicitudes desde la app (ver [Datos de prueba](#conexión-con-el-backend)).
+- Para conectarla con la API real, configurar `VITE_API_URL` y `VITE_USE_MOCK=false` en Vercel (Settings → Environment Variables) y volver a desplegar. El backend tiene que permitir este dominio en CORS.
 
 ## Requisitos
 
