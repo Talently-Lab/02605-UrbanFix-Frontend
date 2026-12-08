@@ -10,7 +10,7 @@ import { validarLogin } from '../utils/validaciones.js'
 
 // Figma A1 - Login (y su estado "cargando": "Ingresando…").
 export default function Login() {
-  const { login } = useAuth()
+  const { login, avisoSesion } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const from = location.state?.from?.pathname ?? '/panel'
@@ -57,7 +57,15 @@ export default function Login() {
       <h1 className="text-h3 text-ink">Ingresá a tu cuenta</h1>
 
       <form onSubmit={handleSubmit} onBlur={alSalir} noValidate className="flex flex-col gap-4.5">
-        {formError ? <Alert variant="error">{formError}</Alert> : aviso && <Alert variant="success">{aviso}</Alert>}
+        {/* Error del envío; si no hay, el motivo por el que se cerró la sesión (cuenta suspendida) o el aviso
+            que dejó otra pantalla. */}
+        {formError ? (
+          <Alert variant="error">{formError}</Alert>
+        ) : avisoSesion ? (
+          <Alert variant="error">{avisoSesion}</Alert>
+        ) : (
+          aviso && <Alert variant="success">{aviso}</Alert>
+        )}
         <Input
           label="Correo electrónico"
           name="email"

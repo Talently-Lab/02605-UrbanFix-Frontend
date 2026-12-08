@@ -169,7 +169,7 @@ function DetalleCliente({ solicitud, onCancelada }) {
         ) : pendiente ? (
           <p className="text-body text-ink">
             {sinTecnico
-              ? 'El técnico la rechazó o no respondió a tiempo. Elegí otro técnico para seguir.'
+              ? 'El técnico la rechazó, no respondió a tiempo o dejó de estar disponible. Elegí otro técnico para seguir.'
               : `Esperando la respuesta del técnico hasta el ${formatFechaHora(solicitud.offerExpiresAt)}. Vas a ver su nombre y su teléfono cuando acepte.`}
           </p>
         ) : (

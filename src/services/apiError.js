@@ -6,6 +6,9 @@ export const PROBLEMAS = {
   EMAIL_REGISTRADO: '/problems/email-already-registered',
   CREDENCIALES: '/problems/invalid-credentials',
   SESION_INVALIDA: '/problems/invalid-token',
+  // 403 (contrato, errores, bloque 5): cuenta suspendida y rol sin permiso.
+  CUENTA_SUSPENDIDA: '/problems/account-suspended',
+  PROHIBIDO: '/problems/forbidden',
   NO_ENCONTRADO: '/problems/not-found',
   // El técnico elegido dejó de estar disponible: hay que volver a elegir (contrato, errores 409).
   TECNICO_NO_DISPONIBLE: '/problems/technician-not-eligible',
