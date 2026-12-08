@@ -40,3 +40,19 @@ export const enviarOferta = (id, technicianId) =>
 // excepcionales).
 export const cancelarSolicitud = (id) =>
   USE_MOCK ? mock.cancelarSolicitud(id) : request(() => api.patch(`/solicitudes/${id}/cancelar`))
+
+// Contrato, bloques 14 y 15: el técnico acepta o rechaza la oferta vigente que recibió. Si la oferta ya no
+// está disponible (venció, se liberó o se canceló) o el técnico tiene otro trabajo activo, devuelve 409.
+export const aceptarOferta = (id) =>
+  USE_MOCK ? mock.aceptarOferta(id) : request(() => api.patch(`/solicitudes/${id}/aceptar`))
+
+export const rechazarOferta = (id) =>
+  USE_MOCK ? mock.rechazarOferta(id) : request(() => api.patch(`/solicitudes/${id}/rechazar`))
+
+// Contrato, bloques 17 y 18: el técnico asignado inicia (ACCEPTED → IN_PROGRESS) y completa
+// (IN_PROGRESS → COMPLETED) el trabajo.
+export const iniciarTrabajo = (id) =>
+  USE_MOCK ? mock.iniciarTrabajo(id) : request(() => api.patch(`/solicitudes/${id}/iniciar`))
+
+export const completarTrabajo = (id) =>
+  USE_MOCK ? mock.completarTrabajo(id) : request(() => api.patch(`/solicitudes/${id}/completar`))

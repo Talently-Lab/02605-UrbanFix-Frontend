@@ -298,6 +298,96 @@ export async function cancelarSolicitud(id) {
   })
 }
 
+// --- Acciones del técnico (contrato, bloques 14, 15, 17 y 18) ---
+
+const ofertaNoDisponible = () => conflicto(PROBLEMAS.OFERTA_NO_DISPONIBLE, MENSAJES.ofertaNoDisponible)
+
+// Simula PATCH /solicitudes/:id/aceptar. Exige una oferta vigente para el técnico y que no tenga otro trabajo
+// activo. Al aceptar, sus demás ofertas pendientes se liberan (D-029): las vigentes pasan a RELEASED y las
+// vencidas, a EXPIRED. Las solicitudes liberadas siguen PENDING para que el cliente elija a otro.
+export async function aceptarOferta(id) {
+  await wait()
+  const tecnico = findUser(getCurrentUserId())
+  return actualizar(id, (s, solicitudes) => {
+    // Reintento: ya la aceptó este mismo técnico.
+    if (s.status === ESTADOS_SOLICITUD.ACEPTADA && s.technicianId === tecnico.id) return aceptacion(s)
+    if (!ofertaVigente(s) || s.offer.technicianId !== tecnico.id) throw ofertaNoDisponible()
+    const ocupado = solicitudes.some(
+      (otra) => otra.technicianId === tecnico.id && ESTADOS_ACTIVOS.includes(otra.status),
+    )
+    if (ocupado) throw conflicto(PROBLEMAS.TECNICO_OCUPADO, MENSAJES.tecnicoOcupado)
+
+    for (const otra of solicitudes) {
+      if (otra !== s && otra.offer?.status === 'PENDING' && otra.offer.technicianId === tecnico.id) {
+        otra.offer.status = estadoOferta(otra.offer) === 'EXPIRED' ? 'EXPIRED' : 'RELEASED'
+      }
+    }
+    s.status = ESTADOS_SOLICITUD.ACEPTADA
+    s.technicianId = tecnico.id
+    s.technicianName = tecnico.name
+    s.acceptedAt = s.acceptedAt ?? ahoraISO()
+    s.offer.status = 'ACCEPTED'
+    return aceptacion(s)
+  })
+}
+
+const aceptacion = (s) => ({
+  id: s.id,
+  status: s.status,
+  technicianId: s.technicianId,
+  acceptedAt: s.acceptedAt,
+  offer: { id: s.offer.id, status: s.offer.status },
+})
+
+// Simula PATCH /solicitudes/:id/rechazar. La solicitud sigue PENDING y el técnico queda excluido (RN-008).
+export async function rechazarOferta(id) {
+  await wait()
+  const technicianId = getCurrentUserId()
+  return actualizar(id, (s) => {
+    const propia = s.offer?.technicianId === technicianId
+    // Reintento: ya la había rechazado.
+    if (!(propia && s.offer.status === 'REJECTED') && !(ofertaVigente(s) && propia)) throw ofertaNoDisponible()
+    s.offer.status = 'REJECTED'
+    return { requestId: s.id, offerId: s.offer.id, status: s.offer.status }
+  })
+}
+
+// Inicio y finalización: solo el técnico asignado (si no, 404); un estado incompatible devuelve 409 y el
+// reintento sobre el estado ya alcanzado no cambia nada (bloques 17 y 18).
+function avanzarTrabajo(id, { desde, hacia, fecha }) {
+  const technicianId = getCurrentUserId()
+  return actualizar(id, (s) => {
+    if (s.technicianId !== technicianId) throw noEncontrada()
+    if (s.status === desde) {
+      s.status = hacia
+      s[fecha] = ahoraISO()
+    } else if (s.status !== hacia) {
+      throw conflicto(PROBLEMAS.ESTADO_INVALIDO, MENSAJES.estadoNoPermitido)
+    }
+    return { id: s.id, status: s.status, technicianId, [fecha]: s[fecha] }
+  })
+}
+
+// Simula PATCH /solicitudes/:id/iniciar: ACCEPTED → IN_PROGRESS (RN-026).
+export async function iniciarTrabajo(id) {
+  await wait()
+  return avanzarTrabajo(id, {
+    desde: ESTADOS_SOLICITUD.ACEPTADA,
+    hacia: ESTADOS_SOLICITUD.EN_CURSO,
+    fecha: 'updatedAt',
+  })
+}
+
+// Simula PATCH /solicitudes/:id/completar: IN_PROGRESS → COMPLETED (D-028).
+export async function completarTrabajo(id) {
+  await wait()
+  return avanzarTrabajo(id, {
+    desde: ESTADOS_SOLICITUD.EN_CURSO,
+    hacia: ESTADOS_SOLICITUD.COMPLETADA,
+    fecha: 'completedAt',
+  })
+}
+
 // --- Datos de ejemplo (solo en desarrollo) ---
 
 const horasDesdeAhora = (horas) => new Date(Date.now() + horas * 60 * 60 * 1000).toISOString()
@@ -425,7 +515,7 @@ function ejemplosTecnico(technicianId, technicianName) {
 }
 
 // Carga solicitudes de ejemplo para el usuario con sesión iniciada. Se usa desde la consola del navegador:
-// urbanfixMock.cargarEjemplos() · urbanfixMock.borrarSolicitudes()
+// urbanfixMock.cargarEjemplos() · urbanfixMock.vencerMisOfertas() · urbanfixMock.borrarSolicitudes()
 function cargarEjemplos() {
   const user = findUser(getCurrentUserId())
   if (!user) return 'Iniciá sesión como cliente o técnico y volvé a probar.'
@@ -447,6 +537,17 @@ function cargarEjemplos() {
 if (import.meta.env.DEV) {
   window.urbanfixMock = {
     cargarEjemplos,
+    // Simula que las ofertas del técnico con sesión iniciada vencieron o se las llevó otro: sirve para probar
+    // el error al aceptar sin recargar la página.
+    vencerMisOfertas: () => {
+      const technicianId = getCurrentUserId()
+      const solicitudes = readSolicitudes()
+      for (const s of solicitudes) {
+        if (s.offer?.technicianId === technicianId && s.offer.status === 'PENDING') s.offer.expiresAt = ahoraISO()
+      }
+      saveSolicitudes(solicitudes)
+      return 'Listo: tus ofertas pendientes vencieron. Probá aceptar una sin recargar la página.'
+    },
     borrarSolicitudes: () => {
       localStorage.removeItem(SOLICITUDES_KEY)
       return 'Solicitudes borradas. Recargá la página.'

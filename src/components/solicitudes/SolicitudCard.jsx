@@ -5,10 +5,12 @@ import EstadoBadge from '../EstadoBadge.jsx'
 
 // Tarjeta de una solicitud en los listados: servicio (con su ícono) como título, badge de estado,
 // descripción, barrio y fecha. `estado` es la línea que explica en qué está la solicitud y `children`,
-// las acciones (cada listado pone las suyas).
+// las acciones (cada listado pone las suyas). `fecha` reemplaza a "Creada el …" en los listados que no traen
+// createdAt (las ofertas y los trabajos del técnico).
 // La dirección exacta no llega en los listados (D-018): se muestra el barrio, que es la ubicación pública.
-export default function SolicitudCard({ solicitud, estado, destacarEstado = false, children }) {
+export default function SolicitudCard({ solicitud, estado, destacarEstado = false, fecha, children }) {
   const { category, description, neighborhoodName, status, createdAt } = solicitud
+  const textoFecha = fecha ?? (createdAt && `Creada el ${formatFechaCorta(createdAt)}`)
   const icono = ESPECIALIDADES.find((e) => e.value === category)?.icono
 
   return (
@@ -33,10 +35,12 @@ export default function SolicitudCard({ solicitud, estado, destacarEstado = fals
           <span className="sr-only">Barrio:</span>
           {neighborhoodName}, CABA
         </li>
-        <li className="flex items-center gap-1.5">
-          <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
-          Creada el {formatFechaCorta(createdAt)}
-        </li>
+        {textoFecha && (
+          <li className="flex items-center gap-1.5">
+            <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {textoFecha}
+          </li>
+        )}
       </ul>
 
       {estado && (

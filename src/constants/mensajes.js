@@ -35,6 +35,11 @@ export const MENSAJES = {
   tecnicoExcluido: 'Ese técnico ya rechazó esta solicitud o dejó vencer su oferta. Elegí otro técnico.',
   tecnicoOcupado: 'El técnico ya tiene un trabajo activo.',
   estadoNoPermitido: 'El estado actual de la solicitud no permite realizar esta acción.',
+  ofertaAceptada:
+    'Aceptaste la solicitud. En el detalle tenés la dirección y el teléfono del cliente para coordinar la visita.',
+  ofertaRechazada: 'Rechazaste la solicitud. El cliente va a poder elegir a otro técnico.',
+  trabajoIniciado: 'Marcaste el trabajo como en curso.',
+  trabajoCompletado: 'Marcaste el trabajo como completado. Ya podés recibir solicitudes nuevas.',
   solicitudNoEncontrada: 'El recurso solicitado no está disponible.',
   estadoInvalido: 'El estado elegido no es válido.',
   tecnicoNoEncontrado: 'No se encontró el técnico.',
