@@ -8,6 +8,7 @@ import Button from '../components/ui/Button.jsx'
 import ConfirmDialog from '../components/ui/ConfirmDialog.jsx'
 import EmptyState from '../components/ui/EmptyState.jsx'
 import Select from '../components/ui/Select.jsx'
+import Spinner from '../components/ui/Spinner.jsx'
 import { getEspecialidadLabel } from '../constants/especialidades.js'
 import { MENSAJES } from '../constants/mensajes.js'
 import { ESTADOS_SOLICITUD } from '../constants/solicitudes.js'
@@ -23,7 +24,7 @@ const PESTANAS = [
   { id: 'solicitudes', label: 'Solicitudes' },
 ]
 
-const ESTADOS_CUENTA = { ACTIVE: 'Activa', SUSPENDED: 'Suspendida' }
+const ESTADOS_CUENTA = { ACTIVE: 'Activo', SUSPENDED: 'Suspendido' }
 
 const ETIQUETAS_ESTADO = {
   [ESTADOS_SOLICITUD.PENDIENTE]: 'Pendiente',
@@ -105,12 +106,17 @@ export default function Admin() {
 // Solo se suspenden y reactivan cuentas de clientes y técnicos (D-027).
 const ADMINISTRABLE = [ROLES.CLIENTE, ROLES.TECNICO]
 
-// Qué pasa al suspender cada rol (D-041, D-049, D-052). Se muestra en la confirmación.
-const EFECTOS_SUSPENSION = {
-  [ROLES.CLIENTE]:
-    'No va a poder iniciar sesión. Sus solicitudes pendientes y aceptadas se cancelan, y no se recuperan si la reactivás.',
-  [ROLES.TECNICO]:
-    'No va a poder iniciar sesión ni recibir solicitudes. Si tiene un trabajo aceptado, vuelve a quedar pendiente para que el cliente elija a otro técnico, y las solicitudes que tenía para revisar vuelven a sus clientes.',
+// Solicitudes que cambian al suspender (D-041, D-052): las del técnico que están aceptadas o en curso, y las
+// del cliente que están pendientes, aceptadas o en curso. Se buscan al abrir la confirmación para mostrarlas.
+const ESTADOS_AFECTADOS = {
+  [ROLES.TECNICO]: [ESTADOS_SOLICITUD.ACEPTADA, ESTADOS_SOLICITUD.EN_CURSO],
+  [ROLES.CLIENTE]: CANCELABLES,
+}
+
+async function solicitudesAfectadas(usuario) {
+  const todas = await getTodasLasSolicitudes()
+  const esSuya = (s) => (usuario.role === ROLES.TECNICO ? s.technicianId : s.clientId) === usuario.id
+  return todas.filter((s) => esSuya(s) && ESTADOS_AFECTADOS[usuario.role].includes(s.status))
 }
 
 function PestanaUsuarios() {
@@ -119,30 +125,48 @@ function PestanaUsuarios() {
   const cargar = useCallback(() => getUsuarios({ role, accountStatus }), [role, accountStatus])
   const { data, loading, error, recargar } = useAsync(cargar)
 
-  // { usuario, accion: 'suspender' | 'reactivar', conTrabajoEnCurso }
+  // { usuario, accion: 'suspender' | 'reactivar', afectadas: null (cargando) | [], enCursoSinDetalle }
   const [pendiente, setPendiente] = useState(null)
+  const [entiendo, setEntiendo] = useState(false)
   const [enviando, setEnviando] = useState(false)
   const [errorAccion, setErrorAccion] = useState('')
   const [aviso, setAviso] = useState('')
 
-  const pedir = (usuario, accion) => {
+  const pedir = async (usuario, accion) => {
     setAviso('')
     setErrorAccion('')
-    setPendiente({ usuario, accion, conTrabajoEnCurso: false })
+    setEntiendo(false)
+    if (accion === 'reactivar') {
+      setPendiente({ usuario, accion, afectadas: [] })
+      return
+    }
+    setPendiente({ usuario, accion, afectadas: null })
+    try {
+      const afectadas = await solicitudesAfectadas(usuario)
+      setPendiente((actual) => (actual?.usuario.id === usuario.id ? { ...actual, afectadas } : actual))
+    } catch {
+      // Sin el detalle igual se puede suspender: si hay algo en curso, el backend lo avisa (409).
+      setPendiente((actual) => (actual?.usuario.id === usuario.id ? { ...actual, afectadas: [] } : actual))
+    }
   }
   const cerrar = () => {
     setPendiente(null)
     setErrorAccion('')
   }
 
+  const enCurso = pendiente?.afectadas?.some((s) => s.status === ESTADOS_SOLICITUD.EN_CURSO) ?? false
+  // Hay que confirmar la cancelación si se ve una solicitud en curso o si el backend avisó que hay una.
+  const pideConfirmacion = enCurso || Boolean(pendiente?.enCursoSinDetalle)
+
   const confirmar = async () => {
-    const { usuario, accion, conTrabajoEnCurso } = pendiente
+    const { usuario, accion } = pendiente
     setEnviando(true)
     setErrorAccion('')
     try {
       if (accion === 'suspender') {
-        await suspenderUsuario(usuario.id, { confirmarCancelacion: conTrabajoEnCurso })
-        setAviso(MENSAJES.usuarioSuspendido(usuario.name))
+        await suspenderUsuario(usuario.id, { confirmarCancelacion: pideConfirmacion && entiendo })
+        const cancelaTrabajo = pideConfirmacion && usuario.role === ROLES.TECNICO
+        setAviso((cancelaTrabajo ? MENSAJES.usuarioSuspendidoConTrabajo : MENSAJES.usuarioSuspendido)(usuario.name))
       } else {
         await reactivarUsuario(usuario.id)
         setAviso(MENSAJES.usuarioReactivado(usuario.name))
@@ -150,10 +174,9 @@ function PestanaUsuarios() {
       cerrar()
       recargar()
     } catch (err) {
-      // Tiene trabajos en curso: el backend pide confirmar que se cancelan (bloque 25). El diálogo cambia
-      // para pedir esa segunda confirmación en vez de mostrar el error.
-      if (accion === 'suspender' && !conTrabajoEnCurso && err.type === PROBLEMAS.ESTADO_INVALIDO) {
-        setPendiente({ ...pendiente, conTrabajoEnCurso: true })
+      // Apareció una solicitud en curso que no estaba en la lista (bloque 25, 409): se pide confirmar.
+      if (accion === 'suspender' && !pideConfirmacion && err.type === PROBLEMAS.ESTADO_INVALIDO) {
+        setPendiente({ ...pendiente, enCursoSinDetalle: true })
       } else {
         setErrorAccion(err.message)
       }
@@ -162,8 +185,13 @@ function PestanaUsuarios() {
     }
   }
 
+  const cargandoAfectadas = pendiente?.accion === 'suspender' && pendiente.afectadas === null
+
   return (
     <>
+      <p className="text-body text-ink-muted">
+        Aprobá cuentas de técnicos y administrá el acceso de clientes y técnicos.
+      </p>
       <div className="grid gap-4 sm:grid-cols-2 lg:max-w-160">
         <Select
           label="Rol"
@@ -195,62 +223,142 @@ function PestanaUsuarios() {
 
       <ConfirmDialog
         open={Boolean(pendiente)}
+        title={
+          pendiente && `¿${pendiente.accion === 'suspender' ? 'Suspender' : 'Reactivar'} a ${pendiente.usuario.name}?`
+        }
+        confirmLabel={pendiente && textoBoton(pendiente, pideConfirmacion)}
+        variant={pendiente?.accion === 'suspender' ? 'danger' : 'primary'}
         loading={enviando}
+        confirmDisabled={cargandoAfectadas || (pideConfirmacion && !entiendo)}
         error={errorAccion}
         onConfirm={confirmar}
         onClose={cerrar}
-        {...textosConfirmacion(pendiente)}
-      />
+      >
+        {pendiente?.accion === 'reactivar' && <TextoReactivar usuario={pendiente.usuario} />}
+        {pendiente?.accion === 'suspender' &&
+          (cargandoAfectadas ? (
+            <span className="flex justify-center py-4 text-ink-muted">
+              <Spinner label="Buscando sus solicitudes" />
+            </span>
+          ) : (
+            <TextoSuspender
+              usuario={pendiente.usuario}
+              afectadas={pendiente.afectadas}
+              enCursoSinDetalle={pendiente.enCursoSinDetalle}
+              pideConfirmacion={pideConfirmacion}
+              entiendo={entiendo}
+              onEntiendo={setEntiendo}
+            />
+          ))}
+      </ConfirmDialog>
     </>
   )
 }
 
-// Título, botón y texto del diálogo según la acción. Con trabajos en curso, la segunda confirmación avisa que
-// se cancelan (D-026: cancelar un trabajo en curso es un caso excepcional).
-function textosConfirmacion(pendiente) {
-  if (!pendiente) return {}
-  const { usuario, accion, conTrabajoEnCurso } = pendiente
-  if (accion === 'reactivar') {
-    return {
-      title: `¿Reactivar a ${usuario.name}?`,
-      confirmLabel: 'Sí, reactivar',
-      children: (
-        <p>
-          Vuelve a poder iniciar sesión. Las solicitudes que se cancelaron al suspender la cuenta no se recuperan.
-          {usuario.role === ROLES.TECNICO && ' Para recibir solicitudes también tiene que estar aprobado.'}
-        </p>
-      ),
-    }
-  }
-  if (conTrabajoEnCurso) {
-    return {
-      title: `${usuario.name} tiene un trabajo en curso`,
-      confirmLabel: 'Suspender y cancelar',
-      variant: 'danger',
-      children: (
-        <p>
-          Para suspender la cuenta hay que cancelar los trabajos que están en curso. Hacelo solo en un caso excepcional
-          (por ejemplo, un problema de seguridad). ¿Querés suspenderla y cancelarlos?
-        </p>
-      ),
-    }
-  }
-  return {
-    title: `¿Suspender a ${usuario.name}?`,
-    confirmLabel: 'Sí, suspender',
-    variant: 'danger',
-    children: <p>{EFECTOS_SUSPENSION[usuario.role]}</p>,
-  }
+// Botones del Figma D3: "Suspender", "Suspender y cancelar el trabajo", "Suspender y cancelar 3 solicitudes".
+function textoBoton({ usuario, accion, afectadas }, pideConfirmacion) {
+  if (accion === 'reactivar') return 'Reactivar'
+  if (usuario.role === ROLES.TECNICO) return pideConfirmacion ? 'Suspender y cancelar el trabajo' : 'Suspender'
+  const cantidad = afectadas?.length ?? 0
+  if (cantidad === 0) return 'Suspender'
+  return cantidad === 1 ? 'Suspender y cancelar 1 solicitud' : `Suspender y cancelar ${cantidad} solicitudes`
 }
 
+// Textos del Figma D3 - Confirmaciones. Cambios: "hasta que lo/la reactives" pasa a "hasta que reactives la
+// cuenta" (no sabemos el género), sin "le avisamos" ni "por correo" (la app no manda avisos) y sin el
+// selector de motivo (el contrato no lo recibe).
+function TextoSuspender({ usuario, afectadas, enCursoSinDetalle, pideConfirmacion, entiendo, onEntiendo }) {
+  const esTecnico = usuario.role === ROLES.TECNICO
+  return (
+    <>
+      <p>
+        {esTecnico
+          ? 'No va a poder ingresar ni recibir solicitudes hasta que reactives la cuenta.'
+          : 'No va a poder ingresar ni crear solicitudes hasta que reactives la cuenta.'}
+        {afectadas.length === 0 &&
+          !enCursoSinDetalle &&
+          (esTecnico
+            ? ' No tiene trabajos activos. Si tenía solicitudes para revisar, vuelven a sus clientes para que elijan a otro técnico.'
+            : ' No tiene solicitudes para cancelar.')}
+      </p>
+
+      {afectadas.length > 0 && (
+        <>
+          {!esTecnico && <p>Estas solicitudes se van a cancelar:</p>}
+          <ul className="flex flex-col gap-2">
+            {afectadas.map((s) => (
+              <li key={s.id} className="flex flex-col gap-1 rounded-sm border border-surface-200 bg-surface-50 p-3">
+                <span className="flex items-start justify-between gap-2">
+                  <span className="font-semibold text-ink">
+                    {getEspecialidadLabel(s.category)} · {s.description}
+                  </span>
+                  <EstadoBadge estado={s.status} />
+                </span>
+                <span>{esTecnico ? `${s.clientName} → ${usuario.name}` : consecuenciaCliente(s)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {esTecnico && afectadas.some((s) => s.status === ESTADOS_SOLICITUD.ACEPTADA) && (
+        <p>La solicitud vuelve a Pendiente sin técnico y el cliente va a poder elegir a otro.</p>
+      )}
+      {esTecnico && pideConfirmacion && (
+        <p className="font-semibold text-ink">
+          Este trabajo se va a cancelar. La solicitud pasa a Cancelada. No se puede deshacer.
+        </p>
+      )}
+      {!esTecnico && enCursoSinDetalle && (
+        <p className="font-semibold text-ink">Tiene una solicitud En curso que también se va a cancelar.</p>
+      )}
+
+      {pideConfirmacion && (
+        <label className="flex cursor-pointer items-start gap-2.5 text-ink">
+          <input
+            type="checkbox"
+            checked={entiendo}
+            onChange={(e) => onEntiendo(e.target.checked)}
+            className="mt-px h-4.5 w-4.5 shrink-0 cursor-pointer accent-danger"
+          />
+          {esTecnico
+            ? 'Entiendo que la solicitud En curso se va a cancelar.'
+            : 'Entiendo que también se cancela la solicitud En curso.'}
+        </label>
+      )}
+    </>
+  )
+}
+
+// Figma D3 (cliente): "Se cancela" o "Se cancela solo si lo confirmás". Sin "y le avisamos al técnico".
+const consecuenciaCliente = (s) =>
+  s.status === ESTADOS_SOLICITUD.EN_CURSO ? 'Se cancela solo si lo confirmás' : 'Se cancela'
+
+function TextoReactivar({ usuario }) {
+  return (
+    <>
+      <p>
+        {usuario.role === ROLES.TECNICO
+          ? 'Va a poder volver a ingresar y recibir solicitudes nuevas.'
+          : 'Va a poder volver a ingresar y crear solicitudes.'}
+      </p>
+      <p>
+        No se restaura nada anterior. Las solicitudes y ofertas que se cancelaron o liberaron al suspender la cuenta
+        siguen así.
+      </p>
+    </>
+  )
+}
+
+// Figma: estados "Activo" y "Suspendido" (componente Account-state).
 function EstadoCuenta({ estado }) {
   return estado === 'SUSPENDED' ? (
     <Badge className="bg-danger-subtle" dotClassName="bg-danger">
-      Suspendida
+      Suspendido
     </Badge>
   ) : (
     <Badge className="bg-success-subtle" dotClassName="bg-success">
-      Activa
+      Activo
     </Badge>
   )
 }

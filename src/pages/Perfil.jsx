@@ -1,21 +1,14 @@
 import { useState } from 'react'
 import Alert from '../components/ui/Alert.jsx'
-import Badge from '../components/ui/Badge.jsx'
 import Button from '../components/ui/Button.jsx'
 import ChipsSeleccion from '../components/ui/ChipsSeleccion.jsx'
 import Input from '../components/ui/Input.jsx'
 import { MENSAJES } from '../constants/mensajes.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useValidacionInline } from '../hooks/useValidacionInline.js'
-import { ESTADOS_TECNICO, getApprovalStatus, ROLE_LABELS, ROLES } from '../router/roles.js'
+import { ROLE_LABELS, ROLES } from '../router/roles.js'
 import { telefonoInternacional, telefonoNacional, TIPOS_TELEFONO, tipoDeTelefono } from '../utils/formato.js'
 import { validarPerfil } from '../utils/validaciones.js'
-
-const APROBACION = {
-  [ESTADOS_TECNICO.APROBADO]: { label: 'Aprobado', fondo: 'bg-success-subtle', punto: 'bg-success' },
-  [ESTADOS_TECNICO.PENDIENTE]: { label: 'En revisión', fondo: 'bg-warning-subtle', punto: 'bg-warning' },
-  [ESTADOS_TECNICO.RECHAZADO]: { label: 'Rechazado', fondo: 'bg-danger-subtle', punto: 'bg-danger' },
-}
 
 const valoresDe = (user) => ({
   name: user.name,
@@ -26,7 +19,8 @@ const valoresDe = (user) => ({
 // Mi perfil (contrato, bloque 5B, D-040). Todos editan su nombre; solo el cliente edita su teléfono.
 // El email no se puede cambiar. Se envían solo los campos que cambiaron: el backend rechaza un pedido vacío
 // o con campos que el rol no puede editar.
-// PROVISORIO: no hay Figma de esta pantalla; sigue el estilo de los formularios.
+// Figma P1 - Perfil Cliente y P2 - Perfil Técnico. Las especialidades y los barrios del técnico (P2) no se
+// muestran porque GET /usuarios/me no los trae.
 export default function Perfil() {
   const { user, actualizarPerfil } = useAuth()
   const editaTelefono = user.role === ROLES.CLIENTE
@@ -75,17 +69,17 @@ export default function Perfil() {
     }
   }
 
-  const aprobacion = APROBACION[getApprovalStatus(user)]
-  const esFijo = values.phoneType === 'LANDLINE'
+  const descartar = () => {
+    setValues(valoresDe(user))
+    setErrors({})
+    setFormError('')
+  }
+
+  const esTecnico = user.role === ROLES.TECNICO
 
   return (
     <div className="mx-auto flex max-w-160 flex-col gap-6 px-4 pt-2 pb-8 lg:px-10 lg:pt-4 lg:pb-14">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-h4 text-ink lg:text-h3">Mi perfil</h1>
-        <p className="text-body text-ink-muted">
-          {editaTelefono ? 'Podés cambiar tu nombre y tu teléfono.' : 'Podés cambiar tu nombre.'}
-        </p>
-      </div>
+      <h1 className="text-h4 text-ink lg:text-h3">Mi perfil</h1>
 
       {aviso && <Alert variant="success">{aviso}</Alert>}
 
@@ -95,12 +89,15 @@ export default function Perfil() {
         noValidate
         className="flex flex-col gap-5 rounded-xl border border-surface-200 bg-surface-100 p-5 lg:p-8"
       >
+        <h2 className="text-h5 text-ink">Datos que podés cambiar</h2>
         {formError && <Alert variant="error">{formError}</Alert>}
 
         <Input
           label="Nombre y apellido"
           name="name"
           autoComplete="name"
+          // Figma P1 y P2 dicen "lo ven los técnicos" en los dos perfiles; al técnico lo ven los clientes.
+          hint={`Es el nombre que ven ${esTecnico ? 'los clientes' : 'los técnicos'} y el equipo de UrbanFix.`}
           value={values.name}
           onChange={handleChange}
           error={errors.name}
@@ -120,8 +117,8 @@ export default function Perfil() {
               name="phone"
               type="tel"
               autoComplete="tel-national"
-              placeholder={esFijo ? 'Ej.: 11 4321 6543' : 'Ej.: 11 6400 4700'}
-              hint={esFijo ? 'Código de área sin el 0.' : 'Código de área sin el 0 y número sin el 15.'}
+              placeholder="11 5555 0101"
+              hint="Obligatorio. Solo lo ve el técnico que acepta tu solicitud, mientras esté Aceptada o En curso."
               value={values.phone}
               onChange={handleChange}
               error={errors.phone}
@@ -129,41 +126,40 @@ export default function Perfil() {
           </fieldset>
         )}
 
-        <dl className="flex flex-col gap-4 border-t border-surface-200 pt-5">
-          <Dato etiqueta="Correo electrónico" ayuda="No se puede cambiar.">
+        <div className="flex flex-col-reverse gap-3 sm:flex-row">
+          <Button type="button" variant="secondary" onClick={descartar} disabled={!hayCambios || guardando}>
+            Descartar
+          </Button>
+          <Button type="submit" loading={guardando} disabled={!hayCambios}>
+            Guardar cambios
+          </Button>
+        </div>
+      </form>
+
+      <section className="flex flex-col gap-4 rounded-xl border border-surface-200 bg-surface-100 p-5 lg:p-8">
+        <h2 className="text-h5 text-ink">Datos que no se pueden cambiar</h2>
+        <dl className="flex flex-col gap-4">
+          {esTecnico && <Dato etiqueta="Teléfono">{user.phone}</Dato>}
+          <Dato etiqueta="Correo electrónico">
             <span className="break-all">{user.email}</span>
           </Dato>
-          <Dato etiqueta="Tipo de cuenta">{ROLE_LABELS[user.role]}</Dato>
-          {user.role === ROLES.TECNICO && (
-            <>
-              <Dato etiqueta="Teléfono" ayuda="El teléfono del técnico no se puede cambiar por ahora.">
-                {user.phone}
-              </Dato>
-              {aprobacion && (
-                <Dato etiqueta="Aprobación">
-                  <Badge className={aprobacion.fondo} dotClassName={aprobacion.punto}>
-                    {aprobacion.label}
-                  </Badge>
-                </Dato>
-              )}
-            </>
-          )}
+          {!esTecnico && <Dato etiqueta="Tipo de cuenta">{ROLE_LABELS[user.role]}</Dato>}
         </dl>
-
-        <Button type="submit" loading={guardando} disabled={!hayCambios} className="sm:self-start">
-          Guardar cambios
-        </Button>
-      </form>
+        <p className="text-[0.8125rem] leading-5 text-ink-muted">
+          {esTecnico
+            ? 'Tu teléfono lo ve el cliente solo cuando aceptás su solicitud. Si algún dato está mal, escribinos desde Ayuda.'
+            : 'Para cambiar el correo, escribinos desde Ayuda.'}
+        </p>
+      </section>
     </div>
   )
 }
 
-function Dato({ etiqueta, ayuda, children }) {
+function Dato({ etiqueta, children }) {
   return (
     <div className="flex flex-col gap-0.5">
       <dt className="text-caption text-ink-muted">{etiqueta.toUpperCase()}</dt>
       <dd className="text-body text-ink">{children}</dd>
-      {ayuda && <dd className="text-[0.8125rem] leading-5 text-ink-muted">{ayuda}</dd>}
     </div>
   )
 }

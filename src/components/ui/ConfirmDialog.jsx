@@ -11,6 +11,8 @@ export default function ConfirmDialog({
   cancelLabel = 'Volver',
   variant = 'primary',
   loading = false,
+  // Para pedir algo antes de confirmar (por ejemplo, tildar "Entiendo que…").
+  confirmDisabled = false,
   error = '',
   onConfirm,
   onClose,
@@ -29,7 +31,7 @@ export default function ConfirmDialog({
           <Button type="button" variant="secondary" onClick={cerrar} disabled={loading}>
             {cancelLabel}
           </Button>
-          <Button type="button" variant={variant} onClick={onConfirm} loading={loading}>
+          <Button type="button" variant={variant} onClick={onConfirm} loading={loading} disabled={confirmDisabled}>
             {confirmLabel}
           </Button>
         </>

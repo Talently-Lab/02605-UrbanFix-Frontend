@@ -2,6 +2,7 @@ import { MENSAJES } from '../constants/mensajes.js'
 import { ESTADOS_TECNICO, ROLES, ROLES_REGISTRO } from '../router/roles.js'
 import { ApiError, PROBLEMAS } from './apiError.js'
 import { BARRIOS_MOCK } from './catalogosService.js'
+import { avisarCuentaSuspendida } from './sesion.js'
 import { getToken } from './tokenStorage.js'
 
 // Placeholder: "backend" simulado en localStorage hasta tener la API.
@@ -47,7 +48,16 @@ function getUserIdFromToken(token) {
 }
 
 // El backend saca el usuario del token; los otros mocks lo usan para filtrar "lo mío".
-export const getCurrentUserId = () => getUserIdFromToken(getToken())
+// Como el backend, rechaza cualquier pedido de una cuenta suspendida aunque el token siga vigente (D-051).
+export function getCurrentUserId() {
+  const id = getUserIdFromToken(getToken())
+  const user = id && readUsers().find((u) => u.id === id)
+  if (user && estaSuspendida(user)) {
+    avisarCuentaSuspendida(MENSAJES.cuentaSuspendida)
+    throw errorCuentaSuspendida()
+  }
+  return id
+}
 
 // Para los datos de ejemplo de la consola (solicitudesMock).
 export const findUser = (id) => readUsers().find((u) => u.id === id)
