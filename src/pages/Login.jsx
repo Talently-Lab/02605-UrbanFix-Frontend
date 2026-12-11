@@ -62,7 +62,11 @@ export default function Login() {
         {formError ? (
           <Alert variant="error">{formError}</Alert>
         ) : avisoSesion ? (
-          <Alert variant="error">{avisoSesion}</Alert>
+          <Alert variant="error">
+            {/* Componente "Cuenta suspendida" del Figma: título en negrita y el mensaje. */}
+            <strong className="block font-semibold">Cuenta suspendida</strong>
+            {avisoSesion}
+          </Alert>
         ) : (
           aviso && <Alert variant="success">{aviso}</Alert>
         )}

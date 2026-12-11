@@ -8,6 +8,7 @@ import {
   login as loginRequest,
   register as registerRequest,
 } from '../services/authService.js'
+import { EVENTO_CUENTA_SUSPENDIDA } from '../services/sesion.js'
 import { clearToken, getToken, saveToken } from '../services/tokenStorage.js'
 import { normalizarEmail, telefonoInternacional } from '../utils/formato.js'
 
@@ -75,6 +76,19 @@ export function AuthProvider({ children }) {
 
   // Al cargar la app, recupera la sesión guardada (si hay un token).
   useEffect(recuperarSesion, [recuperarSesion])
+
+  // Si suspenden la cuenta con la sesión abierta, el próximo pedido a la API responde 403 y se cierra la
+  // sesión en ese momento: ProtectedRoute lleva al login, que muestra el mensaje (D-051).
+  useEffect(() => {
+    const cerrarPorSuspension = (e) => {
+      clearToken()
+      setToken(null)
+      setUser(null)
+      setAvisoSesion(e.detail)
+    }
+    window.addEventListener(EVENTO_CUENTA_SUSPENDIDA, cerrarPorSuspension)
+    return () => window.removeEventListener(EVENTO_CUENTA_SUSPENDIDA, cerrarPorSuspension)
+  }, [])
 
   const reintentarSesion = () => {
     setSessionError(false)
