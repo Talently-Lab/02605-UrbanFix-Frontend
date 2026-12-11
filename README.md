@@ -10,6 +10,8 @@ Plataforma web que conecta a clientes que necesitan servicios técnicos con téc
 
 La app está publicada en Vercel y se vuelve a desplegar sola con cada merge a `main`. `vercel.json` redirige todas las rutas a `index.html`, para que las rutas de React Router funcionen al recargar o al abrir un link directo.
 
+El proyecto de Vercel está conectado a este repositorio (`Talently-Lab/02605-UrbanFix-Frontend`), con `main` como rama de producción. Si un merge no aparece publicado, revisar en Vercel **Settings → Git** que siga conectado a este repo y no a un fork.
+
 Por ahora el despliegue no define variables de entorno, así que usa los **datos simulados**:
 
 - Cada persona arranca sin datos y solo ve lo que carga en su navegador (se guarda en `localStorage`).
