@@ -135,7 +135,8 @@ function DetalleCliente({ solicitud, onCancelada }) {
   const [errorCancelar, setErrorCancelar] = useState('')
   const [aviso, setAviso] = useState('')
   const pendiente = solicitud.status === ESTADOS_SOLICITUD.PENDIENTE
-  const sinTecnico = pendiente && !solicitud.offerExpiresAt
+  // Misma condición que en Mis solicitudes: sin técnico asignado y sin oferta vigente.
+  const sinTecnico = pendiente && !solicitud.technicianId && !solicitud.offerExpiresAt
 
   const confirmarCancelar = async () => {
     setCancelando(true)

@@ -27,8 +27,9 @@ const FILTROS = [
   { value: ESTADOS_SOLICITUD.CANCELADA, label: 'Canceladas' },
 ]
 
-// PENDING sin oferta vigente: el técnico la rechazó o la dejó vencer y hay que elegir otro (RN-008).
-const sinTecnico = (s) => s.status === ESTADOS_SOLICITUD.PENDIENTE && !s.offerExpiresAt
+// PENDING sin técnico y sin oferta vigente: el técnico la rechazó o la dejó vencer y hay que elegir otro
+// (RN-008). Es la condición que definió backend; `acceptedAt` no se mira.
+const sinTecnico = (s) => s.status === ESTADOS_SOLICITUD.PENDIENTE && !s.technicianId && !s.offerExpiresAt
 
 // La línea que explica en qué está cada solicitud. El nombre del técnico llega recién cuando acepta (RN-015).
 function textoEstado(s) {
