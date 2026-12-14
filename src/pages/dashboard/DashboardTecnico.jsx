@@ -13,6 +13,7 @@ import { ESTADOS_SOLICITUD } from '../../constants/solicitudes.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useAccionesTecnico } from '../../hooks/useAccionesTecnico.jsx'
 import { useAsync } from '../../hooks/useAsync.js'
+import { useRecargarAlVencer } from '../../hooks/useRecargarAlVencer.js'
 import { getMisTrabajos, getSolicitudesParaRevisar } from '../../services/solicitudesService.js'
 import { horasRestantes, primerNombre } from '../../utils/fechas.js'
 
@@ -34,6 +35,8 @@ export default function DashboardTecnico() {
     paraRevisar.recargar()
     trabajos.recargar()
   })
+  // Cuando vence una oferta con la pantalla abierta, deja de mostrarse (ya no se puede aceptar).
+  useRecargarAlVencer((paraRevisar.data ?? []).map((s) => s.offer?.expiresAt), paraRevisar.recargar)
 
   return (
     <div className="mx-auto flex max-w-260 flex-col gap-10 px-4 pb-8 lg:gap-8 lg:px-10 lg:pt-4 lg:pb-14">

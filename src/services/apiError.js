@@ -21,6 +21,14 @@ export const PROBLEMAS = {
   ERROR_INTERNO: '/problems/internal-error',
 }
 
+// Errores al ofertar que significan "ese técnico ya no se puede elegir": dejó de cumplir los requisitos, ya
+// rechazó o dejó vencer esta solicitud, o tomó otro trabajo. Hay que actualizar la lista para elegir otro.
+export const TECNICO_YA_NO_DISPONIBLE = [
+  PROBLEMAS.TECNICO_NO_DISPONIBLE,
+  PROBLEMAS.TECNICO_EXCLUIDO,
+  PROBLEMAS.TECNICO_OCUPADO,
+]
+
 // Error con el formato del contrato (RFC 9457). `message` es el `detail` que se muestra a la persona;
 // `errors` trae los campos del formulario que fallaron.
 export class ApiError extends Error {

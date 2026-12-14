@@ -12,6 +12,7 @@ import { getEspecialidadLabel } from '../../constants/especialidades.js'
 import { ESTADOS_SOLICITUD } from '../../constants/solicitudes.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useAsync } from '../../hooks/useAsync.js'
+import { useRecargarAlVencer } from '../../hooks/useRecargarAlVencer.js'
 import { useAvisoDeNavegacion } from '../../hooks/useAvisoDeNavegacion.js'
 import { getMisSolicitudes } from '../../services/solicitudesService.js'
 import { formatFechaCorta, formatFechaHora, primerNombre } from '../../utils/fechas.js'
@@ -45,7 +46,9 @@ const RECIENTES = 4
 // Figma C1 - Dashboard cliente (con solicitudes) y C1b - Dashboard sin solicitudes, con sus versiones mobile.
 export default function DashboardCliente() {
   const { user } = useAuth()
-  const { data, loading, error } = useAsync(getMisSolicitudes)
+  const { data, loading, error, recargar } = useAsync(getMisSolicitudes)
+  // Cuando vence una oferta con la pantalla abierta, se actualiza el aviso de la solicitud pendiente.
+  useRecargarAlVencer((data ?? []).map((s) => s.offerExpiresAt), recargar)
   const solicitudes = data ?? []
   const vacio = !loading && solicitudes.length === 0
   const aviso = useAvisoDeNavegacion()

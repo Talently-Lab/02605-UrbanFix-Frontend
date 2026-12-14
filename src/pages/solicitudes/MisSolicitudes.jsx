@@ -13,6 +13,7 @@ import { MENSAJES } from '../../constants/mensajes.js'
 import { ESTADOS_SOLICITUD } from '../../constants/solicitudes.js'
 import { useAsync } from '../../hooks/useAsync.js'
 import { useAvisoDeNavegacion } from '../../hooks/useAvisoDeNavegacion.js'
+import { useRecargarAlVencer } from '../../hooks/useRecargarAlVencer.js'
 import { cancelarSolicitud, getMisSolicitudes } from '../../services/solicitudesService.js'
 import { formatFechaHora } from '../../utils/fechas.js'
 
@@ -27,8 +28,8 @@ const FILTROS = [
   { value: ESTADOS_SOLICITUD.CANCELADA, label: 'Canceladas' },
 ]
 
-// PENDING sin técnico y sin oferta vigente: el técnico la rechazó o la dejó vencer y hay que elegir otro
-// (RN-008). Es la condición que definió backend; `acceptedAt` no se mira.
+// PENDING sin técnico y sin oferta vigente: hay que elegir otro técnico (RN-008). Es la condición que definió
+// backend; `acceptedAt` no se mira. No se sabe el motivo (rechazo, vencimiento u otro), así que no se nombra.
 const sinTecnico = (s) => s.status === ESTADOS_SOLICITUD.PENDIENTE && !s.technicianId && !s.offerExpiresAt
 
 // La línea que explica en qué está cada solicitud. El nombre del técnico llega recién cuando acepta (RN-015).
@@ -37,7 +38,7 @@ function textoEstado(s) {
     case ESTADOS_SOLICITUD.PENDIENTE:
       return s.offerExpiresAt
         ? `Esperando la respuesta del técnico hasta el ${formatFechaHora(s.offerExpiresAt)}.`
-        : 'El técnico la rechazó, no respondió a tiempo o dejó de estar disponible. Elegí otro técnico para seguir.'
+        : MENSAJES.solicitudSinTecnico
     case ESTADOS_SOLICITUD.ACEPTADA:
       return `${s.technicianName} aceptó tu solicitud. Coordiná la visita: el teléfono está en el detalle.`
     case ESTADOS_SOLICITUD.EN_CURSO:
@@ -59,6 +60,11 @@ export default function MisSolicitudes() {
   const [aCancelar, setACancelar] = useState(null)
   const [cancelando, setCancelando] = useState(false)
   const [errorCancelar, setErrorCancelar] = useState('')
+  // Error de una acción que ya no se puede reintentar (la solicitud cambió de estado): va arriba de la lista.
+  const [errorAccion, setErrorAccion] = useState('')
+
+  // Cuando vence una oferta con la pantalla abierta, se actualiza para mostrar "Elegir otro técnico".
+  useRecargarAlVencer((data ?? []).map((s) => s.offerExpiresAt), recargar)
 
   const solicitudes = [...(data ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   const visibles = filtro === TODAS ? solicitudes : solicitudes.filter((s) => s.status === filtro)
@@ -75,14 +81,22 @@ export default function MisSolicitudes() {
   const confirmarCancelar = async () => {
     setCancelando(true)
     setErrorCancelar('')
+    setErrorAccion('')
     try {
       await cancelarSolicitud(aCancelar.id)
       cerrarCancelar()
       setAviso(MENSAJES.solicitudCancelada)
       recargar()
     } catch (err) {
-      setErrorCancelar(err.message)
-      // Si cambió de estado mientras tanto (por ejemplo, el técnico la aceptó), se actualiza la lista.
+      // 409: cambió de estado mientras tanto (por ejemplo, el técnico la aceptó). Reintentar no sirve: se cierra
+      // el diálogo, se explica arriba y se actualiza la lista. Otro error (red) se muestra en el diálogo.
+      if (err.status === 409) {
+        cerrarCancelar()
+        setAviso(null)
+        setErrorAccion(err.message)
+      } else {
+        setErrorCancelar(err.message)
+      }
       recargar()
     } finally {
       setCancelando(false)
@@ -104,7 +118,8 @@ export default function MisSolicitudes() {
         </ButtonLink>
       </div>
 
-      {avisoVisible && <Alert variant="success">{avisoVisible}</Alert>}
+      {errorAccion && <Alert variant="error">{errorAccion}</Alert>}
+      {!errorAccion && avisoVisible && <Alert variant="success">{avisoVisible}</Alert>}
 
       <CargaDatos loading={loading} error={error}>
         {solicitudes.length === 0 ? (

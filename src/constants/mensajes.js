@@ -36,6 +36,8 @@ export const MENSAJES = {
   tecnicoObligatorio: 'Elegí un técnico para enviarle la solicitud.',
   tecnicoNoDisponible: 'El técnico seleccionado ya no cumple los requisitos para recibir esta solicitud.',
   solicitudCancelada: 'La solicitud fue cancelada.',
+  // PENDING sin técnico ni oferta vigente. No se nombra el motivo: puede ser un rechazo, un vencimiento u otro.
+  solicitudSinTecnico: 'Ningún técnico tiene esta solicitud en este momento. Elegí otro técnico para seguir.',
   ofertaEnviada: 'Le enviamos tu solicitud al técnico que elegiste. Tiene 24 horas para responder.',
   ofertaNoDisponible: 'La oferta ya no está disponible para esta operación.',
   ofertaVigente: 'La solicitud ya tiene una oferta vigente.',

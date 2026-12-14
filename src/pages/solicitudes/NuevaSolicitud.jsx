@@ -16,7 +16,7 @@ import { MENSAJES } from '../../constants/mensajes.js'
 import { getHorarioLabel, HORARIOS } from '../../constants/solicitudes.js'
 import { useAsync } from '../../hooks/useAsync.js'
 import { useValidacionInline } from '../../hooks/useValidacionInline.js'
-import { PROBLEMAS } from '../../services/apiError.js'
+import { TECNICO_YA_NO_DISPONIBLE } from '../../services/apiError.js'
 import { getBarrios } from '../../services/catalogosService.js'
 import { buscarTecnicos, crearSolicitud } from '../../services/solicitudesService.js'
 import { validarSolicitud } from '../../utils/validaciones.js'
@@ -160,7 +160,7 @@ export default function NuevaSolicitud() {
       } else {
         setFormError(err.message)
         // El técnico dejó de estar disponible: se actualiza la lista para elegir otro.
-        if (err.type === PROBLEMAS.TECNICO_NO_DISPONIBLE) await cargarTecnicos().catch(() => {})
+        if (TECNICO_YA_NO_DISPONIBLE.includes(err.type)) await cargarTecnicos().catch(() => {})
       }
     } finally {
       setCargando(false)
