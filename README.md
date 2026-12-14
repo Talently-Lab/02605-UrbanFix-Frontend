@@ -130,4 +130,6 @@ src/
 
 - [Inventario de componentes](docs/componentes.md)
 - [Arquitectura de rutas](docs/rutas.md)
-- [Contrato de API](docs/api-contract.md) (Backend, versión del 19/11/2026)
+- [Contrato de API](docs/api-contract.md) (Backend, copia del 19/11/2026). La versión vigente está en el portal de Backend.
+- [Portal de documentación de Backend](https://talently-lab.github.io/02605-UrbanFix-Backend/): contrato de API actualizado y documentación técnica.
+- [Guía de colaboración](https://github.com/Talently-Lab/02605-UrbanFix-Backend/blob/develop/docs/CONTRIBUTING.md): ramas, PR, revisión y merge para Frontend y Backend.
