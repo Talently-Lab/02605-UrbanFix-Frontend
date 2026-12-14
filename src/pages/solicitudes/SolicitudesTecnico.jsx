@@ -7,6 +7,7 @@ import EmptyState from '../../components/ui/EmptyState.jsx'
 import { getHorarioLabel, ESTADOS_SOLICITUD } from '../../constants/solicitudes.js'
 import { useAccionesTecnico } from '../../hooks/useAccionesTecnico.jsx'
 import { useAsync } from '../../hooks/useAsync.js'
+import { useRecargarAlVencer } from '../../hooks/useRecargarAlVencer.js'
 import { useAvisoDeNavegacion } from '../../hooks/useAvisoDeNavegacion.js'
 import { getMisTrabajos, getSolicitudesParaRevisar } from '../../services/solicitudesService.js'
 import { formatFechaCorta, formatFechaHora } from '../../utils/fechas.js'
@@ -44,6 +45,8 @@ export default function SolicitudesTecnico() {
     paraRevisar.recargar()
     trabajos.recargar()
   })
+  // Cuando vence una oferta con la pantalla abierta, deja de mostrarse (ya no se puede aceptar).
+  useRecargarAlVencer((paraRevisar.data ?? []).map((s) => s.offer?.expiresAt), paraRevisar.recargar)
 
   const activo = trabajos.data?.find((t) => ESTADOS_ACTIVOS.includes(t.status))
   const historial = (trabajos.data ?? []).filter((t) => !ESTADOS_ACTIVOS.includes(t.status))

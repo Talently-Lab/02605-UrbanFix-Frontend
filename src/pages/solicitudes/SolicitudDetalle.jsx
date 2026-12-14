@@ -13,6 +13,7 @@ import { ESTADOS_SOLICITUD, getHorarioLabel } from '../../constants/solicitudes.
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useAccionesTecnico } from '../../hooks/useAccionesTecnico.jsx'
 import { useAsync } from '../../hooks/useAsync.js'
+import { useRecargarAlVencer } from '../../hooks/useRecargarAlVencer.js'
 import { ROLES } from '../../router/roles.js'
 import { cancelarSolicitud, getMisSolicitudes, getSolicitud } from '../../services/solicitudesService.js'
 import { formatFechaHora } from '../../utils/fechas.js'
@@ -36,6 +37,8 @@ export default function SolicitudDetalle() {
   const esCliente = user.role === ROLES.CLIENTE
   const cargar = useCallback(() => (esCliente ? cargarParaCliente(id) : getSolicitud(id)), [esCliente, id])
   const { data: solicitud, loading, error, recargar } = useAsync(cargar)
+  // Si la oferta vence con la pantalla abierta, se actualiza para mostrar "Elegir otro técnico".
+  useRecargarAlVencer([solicitud?.offerExpiresAt], recargar)
 
   const acciones = useAccionesTecnico(({ accion, ok }) => {
     // Después de rechazar, el técnico ya no tiene acceso a la solicitud: vuelve a la lista.
@@ -60,7 +63,7 @@ export default function SolicitudDetalle() {
           <>
             <Encabezado solicitud={solicitud} />
             {esCliente ? (
-              <DetalleCliente solicitud={solicitud} onCancelada={recargar} />
+              <DetalleCliente solicitud={solicitud} onCambio={recargar} />
             ) : (
               <DetalleTecnico solicitud={solicitud} onAccion={acciones.pedir} />
             )}
@@ -129,11 +132,12 @@ function Telefono({ numero }) {
 
 // --- Cliente ---
 
-function DetalleCliente({ solicitud, onCancelada }) {
+function DetalleCliente({ solicitud, onCambio }) {
   const [confirmando, setConfirmando] = useState(false)
   const [cancelando, setCancelando] = useState(false)
   const [errorCancelar, setErrorCancelar] = useState('')
   const [aviso, setAviso] = useState('')
+  const [errorAccion, setErrorAccion] = useState('')
   const pendiente = solicitud.status === ESTADOS_SOLICITUD.PENDIENTE
   // Misma condición que en Mis solicitudes: sin técnico asignado y sin oferta vigente.
   const sinTecnico = pendiente && !solicitud.technicianId && !solicitud.offerExpiresAt
@@ -141,13 +145,22 @@ function DetalleCliente({ solicitud, onCancelada }) {
   const confirmarCancelar = async () => {
     setCancelando(true)
     setErrorCancelar('')
+    setErrorAccion('')
     try {
       await cancelarSolicitud(solicitud.id)
       setConfirmando(false)
       setAviso(MENSAJES.solicitudCancelada)
-      onCancelada()
+      onCambio()
     } catch (err) {
-      setErrorCancelar(err.message)
+      // 409: cambió de estado mientras tanto (por ejemplo, el técnico la aceptó). Se cierra el diálogo, se
+      // explica y se vuelve a pedir la solicitud para mostrar su estado actual.
+      if (err.status === 409) {
+        setConfirmando(false)
+        setErrorAccion(err.message)
+        onCambio()
+      } else {
+        setErrorCancelar(err.message)
+      }
     } finally {
       setCancelando(false)
     }
@@ -155,6 +168,7 @@ function DetalleCliente({ solicitud, onCancelada }) {
 
   return (
     <>
+      {errorAccion && <Alert variant="error">{errorAccion}</Alert>}
       {aviso && <Alert variant="success">{aviso}</Alert>}
 
       <Bloque titulo="Técnico">
@@ -170,7 +184,7 @@ function DetalleCliente({ solicitud, onCancelada }) {
         ) : pendiente ? (
           <p className="text-body text-ink">
             {sinTecnico
-              ? 'El técnico la rechazó, no respondió a tiempo o dejó de estar disponible. Elegí otro técnico para seguir.'
+              ? MENSAJES.solicitudSinTecnico
               : `Esperando la respuesta del técnico hasta el ${formatFechaHora(solicitud.offerExpiresAt)}. Vas a ver su nombre y su teléfono cuando acepte.`}
           </p>
         ) : (

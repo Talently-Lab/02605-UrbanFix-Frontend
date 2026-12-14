@@ -463,6 +463,7 @@ function PestanaSolicitudes() {
   const [cancelando, setCancelando] = useState(false)
   const [errorCancelar, setErrorCancelar] = useState('')
   const [aviso, setAviso] = useState('')
+  const [errorAccion, setErrorAccion] = useState('')
 
   const cerrar = () => {
     setACancelar(null)
@@ -472,12 +473,20 @@ function PestanaSolicitudes() {
   const confirmarCancelar = async () => {
     setCancelando(true)
     setErrorCancelar('')
+    setErrorAccion('')
+    setAviso('')
     try {
       await cancelarSolicitud(aCancelar.id)
       cerrar()
       setAviso(MENSAJES.solicitudCancelada)
     } catch (err) {
-      setErrorCancelar(err.message)
+      // 409: cambió de estado mientras tanto. Reintentar no sirve: se cierra el diálogo y se explica arriba.
+      if (err.status === 409) {
+        cerrar()
+        setErrorAccion(err.message)
+      } else {
+        setErrorCancelar(err.message)
+      }
     } finally {
       setCancelando(false)
       // También si falló: puede que haya cambiado de estado mientras tanto.
@@ -498,10 +507,12 @@ function PestanaSolicitudes() {
         onChange={(e) => {
           setStatus(e.target.value)
           setAviso('')
+          setErrorAccion('')
         }}
         className="sm:max-w-80"
       />
 
+      {errorAccion && <Alert variant="error">{errorAccion}</Alert>}
       {aviso && <Alert variant="success">{aviso}</Alert>}
 
       <CargaDatos loading={loading} error={error}>

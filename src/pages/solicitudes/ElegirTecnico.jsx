@@ -11,11 +11,8 @@ import { getEspecialidadLabel } from '../../constants/especialidades.js'
 import { MENSAJES } from '../../constants/mensajes.js'
 import { ESTADOS_SOLICITUD } from '../../constants/solicitudes.js'
 import { useAsync } from '../../hooks/useAsync.js'
-import { PROBLEMAS } from '../../services/apiError.js'
+import { TECNICO_YA_NO_DISPONIBLE } from '../../services/apiError.js'
 import { buscarTecnicos, enviarOferta, getSolicitud } from '../../services/solicitudesService.js'
-
-// Errores que significan "ese técnico ya no se puede elegir": se actualiza la lista para elegir otro.
-const TECNICO_YA_NO_DISPONIBLE = [PROBLEMAS.TECNICO_NO_DISPONIBLE, PROBLEMAS.TECNICO_EXCLUIDO]
 
 // Elegir otro técnico para una solicitud PENDING que quedó sin oferta vigente (contrato, bloque 13).
 // La búsqueda con `requestId` ya excluye a quienes la rechazaron o la dejaron vencer (RN-008).
