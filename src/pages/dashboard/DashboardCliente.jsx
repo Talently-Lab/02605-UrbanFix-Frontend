@@ -1,6 +1,8 @@
 import { ArrowRight, Check, Plus } from 'lucide-react'
 import { Link } from 'react-router'
-import fotoHero from '../../assets/dashboard-hero.jpg'
+import bannerCelular from '../../assets/banners/banner-cliente-celular.webp'
+import bannerEscritorio from '../../assets/banners/banner-cliente-escritorio.webp'
+import bannerTablet from '../../assets/banners/banner-cliente-tablet.webp'
 import CargaDatos from '../../components/dashboard/CargaDatos.jsx'
 import OficioSelector from '../../components/dashboard/OficioSelector.jsx'
 import ResumenEstados from '../../components/dashboard/ResumenEstados.jsx'
@@ -69,17 +71,18 @@ export default function DashboardCliente() {
 function Hero({ nombre }) {
   return (
     <div className="px-4 lg:px-0">
-      <section className="relative isolate overflow-hidden rounded-xl">
-        <img
-          src={fotoHero}
-          alt=""
-          className="absolute inset-0 -z-10 h-full w-full origin-bottom scale-140 object-cover object-[50%_100%] lg:scale-100 lg:object-[50%_76%]"
-        />
-        {/* Degradado del Figma: azul noche sólido abajo (30% en celular, 19% en escritorio) hasta transparente arriba. */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-linear-to-t from-brand-night from-30% to-primary/0 lg:from-[19%]"
-        />
+      <section className="relative isolate overflow-hidden rounded-xl bg-brand-night">
+        {/* Banners de Figma (UX/UI, Assets finales), uno por tamaño de pantalla. Ya traen el azul donde va el
+            texto: abajo en celular y tablet, a la izquierda en escritorio. Si se recortan, se conserva esa zona. */}
+        <picture>
+          <source media="(min-width: 64rem)" srcSet={bannerEscritorio} />
+          <source media="(min-width: 40rem)" srcSet={bannerTablet} />
+          <img
+            src={bannerCelular}
+            alt=""
+            className="absolute inset-0 -z-10 h-full w-full object-cover object-bottom lg:object-right"
+          />
+        </picture>
         <div className="flex min-h-82.5 flex-col justify-end gap-3 p-5 text-sobre-oscuro lg:min-h-90 lg:flex-row lg:items-end lg:justify-between lg:gap-4 lg:p-10">
           <div className="flex flex-col gap-2">
             <p className="text-body-sm font-semibold">
