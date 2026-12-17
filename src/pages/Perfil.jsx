@@ -1,8 +1,10 @@
+import { BadgeCheck, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import Alert from '../components/ui/Alert.jsx'
 import Button from '../components/ui/Button.jsx'
 import ChipsSeleccion from '../components/ui/ChipsSeleccion.jsx'
 import Input from '../components/ui/Input.jsx'
+import { getEspecialidadLabel } from '../constants/especialidades.js'
 import { MENSAJES } from '../constants/mensajes.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useValidacionInline } from '../hooks/useValidacionInline.js'
@@ -19,8 +21,8 @@ const valoresDe = (user) => ({
 // Mi perfil (contrato, bloque 5B, D-040). Todos editan su nombre; solo el cliente edita su teléfono.
 // El email no se puede cambiar. Se envían solo los campos que cambiaron: el backend rechaza un pedido vacío
 // o con campos que el rol no puede editar.
-// Figma P1 - Perfil Cliente y P2 - Perfil Técnico. Las especialidades y los barrios del técnico (P2) no se
-// muestran porque GET /usuarios/me no los trae.
+// Figma P1 - Perfil Cliente y P2 - Perfil Técnico. Las especialidades y los barrios del técnico (P2) se muestran
+// cuando GET /usuarios/me los traiga en `technician` (hoy solo trae id y approvalStatus; pedido a backend).
 export default function Perfil() {
   const { user, actualizarPerfil } = useAuth()
   const editaTelefono = user.role === ROLES.CLIENTE
@@ -79,7 +81,16 @@ export default function Perfil() {
 
   return (
     <div className="mx-auto flex max-w-160 flex-col gap-6 px-4 pt-2 pb-8 lg:px-10 lg:pt-4 lg:pb-14">
-      <h1 className="text-h4 text-ink lg:text-h3">Mi perfil</h1>
+      <div className="flex flex-col gap-2">
+        <h1 className="text-h4 text-ink lg:text-h3">Mi perfil</h1>
+        {/* Solo los técnicos aprobados llegan a esta pantalla: los demás ven /cuenta-en-revision. */}
+        {esTecnico && (
+          <p className="flex items-center gap-1.5 text-body text-ink-muted">
+            <ShieldCheck className="h-4.5 w-4.5 shrink-0 text-success" aria-hidden="true" />
+            Técnico · cuenta aprobada
+          </p>
+        )}
+      </div>
 
       {aviso && <Alert variant="success">{aviso}</Alert>}
 
@@ -139,7 +150,11 @@ export default function Perfil() {
       <section className="flex flex-col gap-4 rounded-xl border border-surface-200 bg-surface-100 p-5 lg:p-8">
         <h2 className="text-h5 text-ink">Datos que no se pueden cambiar</h2>
         <dl className="flex flex-col gap-4">
-          {esTecnico && <Dato etiqueta="Teléfono">{user.phone}</Dato>}
+          {esTecnico && (
+            <Dato etiqueta="Teléfono">
+              {user.phone ?? <span className="text-ink-muted">Sin teléfono cargado</span>}
+            </Dato>
+          )}
           <Dato etiqueta="Correo electrónico">
             <span className="break-all">{user.email}</span>
           </Dato>
@@ -147,11 +162,52 @@ export default function Perfil() {
         </dl>
         <p className="text-[0.8125rem] leading-5 text-ink-muted">
           {esTecnico
-            ? 'Tu teléfono lo ve el cliente solo cuando aceptás su solicitud. Si algún dato está mal, escribinos desde Ayuda.'
-            : 'Para cambiar el correo, escribinos desde Ayuda.'}
+            ? 'Tu teléfono lo ve el cliente solo cuando aceptás su solicitud. Si algún dato está mal, contactá al equipo de UrbanFix.'
+            : 'Para cambiar el correo, contactá al equipo de UrbanFix.'}
         </p>
       </section>
+
+      {esTecnico && <DatosDeTrabajo tecnico={user.technician} />}
     </div>
+  )
+}
+
+// Especialidades (con matrícula verificada para Gas y Electricidad) y barrios donde trabaja (Figma P2, Design QA del
+// técnico punto 4). Solo aparece si /usuarios/me los trae.
+function DatosDeTrabajo({ tecnico }) {
+  const especialidades = tecnico?.specialties ?? []
+  const barrios = tecnico?.neighborhoods ?? []
+  if (especialidades.length === 0 && barrios.length === 0) return null
+
+  return (
+    <section className="flex flex-col gap-4 rounded-xl border border-surface-200 bg-surface-100 p-5 lg:p-8">
+      <h2 className="text-h5 text-ink">Tu trabajo</h2>
+      <dl className="flex flex-col gap-4">
+        {especialidades.length > 0 && (
+          <Dato etiqueta="Especialidades">
+            <ul className="flex flex-col gap-1">
+              {especialidades.map(({ category, licenseNumber }) => (
+                <li key={category} className="flex flex-wrap items-center gap-x-2">
+                  {getEspecialidadLabel(category)}
+                  {licenseNumber && (
+                    <span className="flex items-center gap-1 text-body-sm text-success">
+                      <BadgeCheck className="h-4 w-4" aria-hidden="true" />
+                      Matrícula verificada
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </Dato>
+        )}
+        {barrios.length > 0 && (
+          <Dato etiqueta="Barrios donde trabajás">{barrios.map((b) => b.name ?? b).join(', ')}</Dato>
+        )}
+      </dl>
+      <p className="text-[0.8125rem] leading-5 text-ink-muted">
+        Para cambiar tus especialidades o barrios, contactá al equipo de UrbanFix.
+      </p>
+    </section>
   )
 }
 
