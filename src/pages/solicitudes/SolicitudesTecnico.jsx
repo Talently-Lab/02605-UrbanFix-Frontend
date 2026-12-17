@@ -1,9 +1,10 @@
 import CargaDatos from '../../components/dashboard/CargaDatos.jsx'
+import DatosDeContacto from '../../components/solicitudes/DatosDeContacto.jsx'
 import SolicitudCard from '../../components/solicitudes/SolicitudCard.jsx'
 import Button from '../../components/ui/Button.jsx'
-import ButtonLink from '../../components/ui/ButtonLink.jsx'
 import Alert from '../../components/ui/Alert.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
+import { MENSAJES } from '../../constants/mensajes.js'
 import { getHorarioLabel, ESTADOS_SOLICITUD } from '../../constants/solicitudes.js'
 import { useAccionesTecnico } from '../../hooks/useAccionesTecnico.jsx'
 import { useAsync } from '../../hooks/useAsync.js'
@@ -29,6 +30,9 @@ const SIGUIENTE_PASO = {
 }
 
 function fechaTrabajo(t) {
+  // `startedAt` todavía no está en el contrato: cuando backend lo mande, se muestra "En curso desde el …".
+  if (t.status === ESTADOS_SOLICITUD.EN_CURSO && t.startedAt)
+    return `En curso desde el ${formatFechaCorta(t.startedAt)}`
   if (t.completedAt) return `Completado el ${formatFechaCorta(t.completedAt)}`
   if (t.cancelledAt) return `Cancelado el ${formatFechaCorta(t.cancelledAt)}`
   return `Aceptado el ${formatFechaCorta(t.acceptedAt)}`
@@ -46,7 +50,10 @@ export default function SolicitudesTecnico() {
     trabajos.recargar()
   })
   // Cuando vence una oferta con la pantalla abierta, deja de mostrarse (ya no se puede aceptar).
-  useRecargarAlVencer((paraRevisar.data ?? []).map((s) => s.offer?.expiresAt), paraRevisar.recargar)
+  useRecargarAlVencer(
+    (paraRevisar.data ?? []).map((s) => s.offer?.expiresAt),
+    paraRevisar.recargar,
+  )
 
   const activo = trabajos.data?.find((t) => ESTADOS_ACTIVOS.includes(t.status))
   const historial = (trabajos.data ?? []).filter((t) => !ESTADOS_ACTIVOS.includes(t.status))
@@ -70,17 +77,16 @@ export default function SolicitudesTecnico() {
                 solicitud={activo}
                 estado={SIGUIENTE_PASO[activo.status].texto}
                 fecha={fechaTrabajo(activo)}
+                to={`/solicitudes/${activo.id}`}
               >
+                <DatosDeContacto solicitudId={activo.id} />
                 <Button
                   type="button"
                   onClick={() => acciones.pedir(SIGUIENTE_PASO[activo.status].accion, activo)}
-                  className="flex-1 sm:flex-none"
+                  className="w-full sm:w-auto"
                 >
                   {SIGUIENTE_PASO[activo.status].label}
                 </Button>
-                <ButtonLink to={`/solicitudes/${activo.id}`} variant="secondary" className="flex-1 sm:flex-none">
-                  Ver detalle
-                </ButtonLink>
               </SolicitudCard>
             </div>
           ) : (
@@ -102,6 +108,7 @@ export default function SolicitudesTecnico() {
                     solicitud={s}
                     estado={`Respondé antes del ${formatFechaHora(s.offer.expiresAt)} · Horario: ${getHorarioLabel(s.preferredTime).toLowerCase()}`}
                     fecha={`Recibida el ${formatFechaCorta(s.offer.createdAt)}`}
+                    to={`/solicitudes/${s.id}`}
                   >
                     <Button type="button" onClick={() => acciones.pedir('aceptar', s)} className="flex-1 sm:flex-none">
                       Aceptar
@@ -114,17 +121,16 @@ export default function SolicitudesTecnico() {
                     >
                       Rechazar
                     </Button>
-                    <ButtonLink to={`/solicitudes/${s.id}`} variant="secondary" className="w-full sm:w-auto">
-                      Ver detalle
-                    </ButtonLink>
                   </SolicitudCard>
                 </li>
               ))}
             </ul>
           ) : (
             <EmptyState
-              title="No tenés solicitudes para revisar"
-              description="Cuando un cliente te elija, la vas a ver acá."
+              title="No tenés solicitudes para responder"
+              description={
+                activo ? MENSAJES.sinSolicitudesConTrabajoActivo : 'Cuando un cliente te elija, la vas a ver acá.'
+              }
             />
           )}
         </CargaDatos>

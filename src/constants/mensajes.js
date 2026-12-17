@@ -47,6 +47,9 @@ export const MENSAJES = {
   ofertaAceptada:
     'Aceptaste la solicitud. En el detalle tenés la dirección y el teléfono del cliente para coordinar la visita.',
   ofertaRechazada: 'Rechazaste la solicitud. El cliente va a poder elegir a otro técnico.',
+  // Design QA del técnico, punto 5: mientras tiene un trabajo activo no recibe solicitudes nuevas (definición 4B).
+  sinSolicitudesConTrabajoActivo:
+    'Mientras tengas un trabajo activo no recibís solicitudes nuevas. Cuando lo completes, vas a volver a recibirlas.',
   trabajoIniciado: 'Marcaste el trabajo como en curso.',
   trabajoCompletado: 'Marcaste el trabajo como completado. Ya podés recibir solicitudes nuevas.',
   solicitudNoEncontrada: 'El recurso solicitado no está disponible.',
