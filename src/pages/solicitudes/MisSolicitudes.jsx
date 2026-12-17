@@ -1,13 +1,17 @@
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 import CargaDatos from '../../components/dashboard/CargaDatos.jsx'
+import ListaConDetalle from '../../components/solicitudes/ListaConDetalle.jsx'
 import SolicitudCard from '../../components/solicitudes/SolicitudCard.jsx'
 import Alert from '../../components/ui/Alert.jsx'
 import ButtonLink from '../../components/ui/ButtonLink.jsx'
 import ChipsSeleccion from '../../components/ui/ChipsSeleccion.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
+import { EsqueletoLista } from '../../components/ui/Esqueleto.jsx'
 import { ESTADOS_SOLICITUD } from '../../constants/solicitudes.js'
 import { useAsync } from '../../hooks/useAsync.js'
+import { useEsEscritorio } from '../../hooks/useEsEscritorio.js'
 import { useAvisoDeNavegacion } from '../../hooks/useAvisoDeNavegacion.js'
 import { useRecargarAlVencer } from '../../hooks/useRecargarAlVencer.js'
 import { getMisSolicitudes } from '../../services/solicitudesService.js'
@@ -53,6 +57,8 @@ export default function MisSolicitudes() {
   const { data, loading, error, recargar } = useAsync(getMisSolicitudes)
   const aviso = useAvisoDeNavegacion()
   const [filtro, setFiltro] = useState(TODAS)
+  const [searchParams] = useSearchParams()
+  const esEscritorio = useEsEscritorio()
 
   // Cuando vence una oferta con la pantalla abierta, se actualiza para mostrar "Elegir otro técnico".
   useRecargarAlVencer(
@@ -62,13 +68,37 @@ export default function MisSolicitudes() {
 
   const solicitudes = [...(data ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   const visibles = filtro === TODAS ? solicitudes : solicitudes.filter((s) => s.status === filtro)
+  // Escritorio: la seleccionada (?ver=id) se ve al costado; si no hay ninguna elegida, la primera de la lista.
+  const seleccionadaId = visibles.find((s) => s.id === searchParams.get('ver'))?.id ?? visibles[0]?.id
   const filtros = FILTROS.map((f) => {
     const cantidad = f.value === TODAS ? solicitudes.length : solicitudes.filter((s) => s.status === f.value).length
     return { ...f, label: `${f.label} (${cantidad})` }
   })
 
+  const lista = (
+    <ul className="flex flex-col gap-4">
+      {visibles.map((s) => (
+        <li key={s.id}>
+          <SolicitudCard
+            solicitud={s}
+            estado={textoEstado(s)}
+            destacarEstado={sinTecnico(s)}
+            to={esEscritorio ? `?ver=${s.id}` : `/solicitudes/${s.id}`}
+            seleccionada={esEscritorio && s.id === seleccionadaId}
+          >
+            {sinTecnico(s) && (
+              <ButtonLink to={`/solicitudes/${s.id}/elegir-tecnico`} className="w-full sm:w-auto">
+                Elegir otro técnico
+              </ButtonLink>
+            )}
+          </SolicitudCard>
+        </li>
+      ))}
+    </ul>
+  )
+
   return (
-    <div className="mx-auto flex max-w-260 flex-col gap-6 px-4 pt-2 pb-8 lg:gap-10 lg:px-10 lg:pt-4 lg:pb-14">
+    <div className="mx-auto flex max-w-260 flex-col gap-6 px-4 pt-2 pb-8 lg:max-w-300 lg:gap-10 lg:px-10 lg:pt-4 lg:pb-14">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="flex flex-col gap-2">
           <h1 className="text-h4 text-ink lg:text-h3">Mis solicitudes</h1>
@@ -82,7 +112,7 @@ export default function MisSolicitudes() {
 
       {aviso && <Alert variant="success">{aviso}</Alert>}
 
-      <CargaDatos loading={loading} error={error}>
+      <CargaDatos loading={loading} error={error} esqueleto={<EsqueletoLista />}>
         {solicitudes.length === 0 ? (
           <EmptyState
             title="Todavía no tenés solicitudes"
@@ -108,25 +138,12 @@ export default function MisSolicitudes() {
 
             {visibles.length === 0 ? (
               <EmptyState title="No hay solicitudes con este estado" />
+            ) : esEscritorio ? (
+              <ListaConDetalle seleccionadaId={seleccionadaId} onCambio={recargar}>
+                {lista}
+              </ListaConDetalle>
             ) : (
-              <ul className="flex flex-col gap-4">
-                {visibles.map((s) => (
-                  <li key={s.id}>
-                    <SolicitudCard
-                      solicitud={s}
-                      estado={textoEstado(s)}
-                      destacarEstado={sinTecnico(s)}
-                      to={`/solicitudes/${s.id}`}
-                    >
-                      {sinTecnico(s) && (
-                        <ButtonLink to={`/solicitudes/${s.id}/elegir-tecnico`} className="w-full sm:w-auto">
-                          Elegir otro técnico
-                        </ButtonLink>
-                      )}
-                    </SolicitudCard>
-                  </li>
-                ))}
-              </ul>
+              lista
             )}
           </>
         )}

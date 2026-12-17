@@ -11,7 +11,16 @@ import EstadoBadge from '../EstadoBadge.jsx'
 // Con `to`, toda la tarjeta lleva al detalle (Design QA, C4): el título es el link y lo estira sobre la tarjeta
 // con `after:absolute`. Las acciones quedan por encima (`relative z-10`) para que se puedan tocar.
 // La dirección exacta no llega en los listados (D-018): se muestra el barrio, sin ", CABA" (todo el MVP es CABA).
-export default function SolicitudCard({ solicitud, estado, destacarEstado = false, fecha, to, children }) {
+// `seleccionada`: es la que se ve en el panel de detalle de al lado (escritorio).
+export default function SolicitudCard({
+  solicitud,
+  estado,
+  destacarEstado = false,
+  fecha,
+  to,
+  seleccionada = false,
+  children,
+}) {
   const { category, description, neighborhoodName, status, createdAt } = solicitud
   const textoFecha = fecha ?? (createdAt && `Creada el ${formatFechaCorta(createdAt)}`)
   const icono = ESPECIALIDADES.find((e) => e.value === category)?.icono
@@ -19,7 +28,9 @@ export default function SolicitudCard({ solicitud, estado, destacarEstado = fals
 
   return (
     <article
-      className={`relative flex h-full flex-col gap-4 rounded-xl border border-surface-200 bg-surface-100 p-5 ${
+      className={`relative flex h-full flex-col gap-4 rounded-xl border p-5 ${
+        seleccionada ? 'border-primary bg-primary-subtle/40' : 'border-surface-200 bg-surface-100'
+      } ${
         to ? 'transition-colors hover:border-border has-focus-visible:outline-2 has-focus-visible:outline-primary' : ''
       }`}
     >
@@ -32,7 +43,11 @@ export default function SolicitudCard({ solicitud, estado, destacarEstado = fals
           )}
           <h3 className="text-h5 text-ink">
             {to ? (
-              <Link to={to} className="outline-none after:absolute after:inset-0 after:rounded-xl after:content-['']">
+              <Link
+                to={to}
+                aria-current={seleccionada ? 'true' : undefined}
+                className="outline-none after:absolute after:inset-0 after:rounded-xl after:content-['']"
+              >
                 {titulo}
               </Link>
             ) : (

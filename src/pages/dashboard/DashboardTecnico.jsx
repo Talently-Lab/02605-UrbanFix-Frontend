@@ -9,6 +9,7 @@ import Badge from '../../components/ui/Badge.jsx'
 import Button from '../../components/ui/Button.jsx'
 import ButtonLink from '../../components/ui/ButtonLink.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
+import { EsqueletoLista, EsqueletoTarjeta } from '../../components/ui/Esqueleto.jsx'
 import { getEspecialidadLabel } from '../../constants/especialidades.js'
 import { MENSAJES } from '../../constants/mensajes.js'
 import { ESTADOS_SOLICITUD } from '../../constants/solicitudes.js'
@@ -81,12 +82,20 @@ function Contenido({ paraRevisar, trabajos, onAccion }) {
       {/* El resumen combina las dos listas: solo se muestra si cargaron las dos. */}
       {ofertas && asignados && <Resumen paraRevisar={ofertas.length} trabajos={asignados} />}
 
-      <CargaDatos loading={trabajos.loading} error={trabajos.error}>
+      <CargaDatos loading={trabajos.loading} error={trabajos.error} esqueleto={<EsqueletoTarjeta />}>
         <TrabajoActivo trabajo={activo} onAccion={onAccion} />
       </CargaDatos>
 
       <Seccion titulo="Solicitudes para revisar" action={ofertas?.length > 0 && <VerTodas to="/solicitudes" />}>
-        <CargaDatos loading={paraRevisar.loading} error={paraRevisar.error}>
+        <CargaDatos
+          loading={paraRevisar.loading}
+          error={paraRevisar.error}
+          esqueleto={
+            <div className="lg:p-6">
+              <EsqueletoLista cantidad={2} />
+            </div>
+          }
+        >
           {ofertas?.length > 0 ? (
             <ListaParaRevisar solicitudes={ofertas} onAccion={onAccion} />
           ) : (
