@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import CargaDatos from '../../components/dashboard/CargaDatos.jsx'
 import EstadoBadge from '../../components/EstadoBadge.jsx'
+import Seguimiento from '../../components/solicitudes/Seguimiento.jsx'
 import Alert from '../../components/ui/Alert.jsx'
 import Button from '../../components/ui/Button.jsx'
 import ButtonLink from '../../components/ui/ButtonLink.jsx'
@@ -67,7 +68,7 @@ export default function SolicitudDetalle() {
             ) : (
               <DetalleTecnico solicitud={solicitud} onAccion={acciones.pedir} />
             )}
-            <Historial solicitud={solicitud} />
+            <Historial solicitud={solicitud} esCliente={esCliente} />
           </>
         )}
       </CargaDatos>
@@ -305,26 +306,12 @@ function AccionesTecnico({ solicitud, onAccion }) {
   return null
 }
 
-// --- Fechas de cada paso ---
+// --- Seguimiento ---
 
-function Historial({ solicitud }) {
-  const eventos = [
-    { etiqueta: 'Creada', fecha: solicitud.createdAt },
-    { etiqueta: 'Aceptada', fecha: solicitud.acceptedAt },
-    { etiqueta: 'Completada', fecha: solicitud.completedAt },
-    { etiqueta: 'Cancelada', fecha: solicitud.cancelledAt },
-  ].filter((e) => e.fecha)
-
+function Historial({ solicitud, esCliente }) {
   return (
-    <Bloque titulo="Historial">
-      <ol className="flex flex-col gap-2">
-        {eventos.map(({ etiqueta, fecha }) => (
-          <li key={etiqueta} className="flex justify-between gap-4 text-body-sm">
-            <span className="text-ink">{etiqueta}</span>
-            <span className="text-ink-muted">{formatFechaHora(fecha)}</span>
-          </li>
-        ))}
-      </ol>
+    <Bloque titulo="Seguimiento">
+      <Seguimiento solicitud={solicitud} esCliente={esCliente} />
     </Bloque>
   )
 }
