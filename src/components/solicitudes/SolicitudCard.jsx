@@ -1,4 +1,5 @@
 import { CalendarDays, MapPin } from 'lucide-react'
+import { Link } from 'react-router'
 import { ESPECIALIDADES, getEspecialidadLabel } from '../../constants/especialidades.js'
 import { formatFechaCorta } from '../../utils/fechas.js'
 import EstadoBadge from '../EstadoBadge.jsx'
@@ -7,22 +8,37 @@ import EstadoBadge from '../EstadoBadge.jsx'
 // descripción, barrio y fecha. `estado` es la línea que explica en qué está la solicitud y `children`,
 // las acciones (cada listado pone las suyas). `fecha` reemplaza a "Creada el …" en los listados que no traen
 // createdAt (las ofertas y los trabajos del técnico).
-// La dirección exacta no llega en los listados (D-018): se muestra el barrio, que es la ubicación pública.
-export default function SolicitudCard({ solicitud, estado, destacarEstado = false, fecha, children }) {
+// Con `to`, toda la tarjeta lleva al detalle (Design QA, C4): el título es el link y lo estira sobre la tarjeta
+// con `after:absolute`. Las acciones quedan por encima (`relative z-10`) para que se puedan tocar.
+// La dirección exacta no llega en los listados (D-018): se muestra el barrio, sin ", CABA" (todo el MVP es CABA).
+export default function SolicitudCard({ solicitud, estado, destacarEstado = false, fecha, to, children }) {
   const { category, description, neighborhoodName, status, createdAt } = solicitud
   const textoFecha = fecha ?? (createdAt && `Creada el ${formatFechaCorta(createdAt)}`)
   const icono = ESPECIALIDADES.find((e) => e.value === category)?.icono
+  const titulo = getEspecialidadLabel(category)
 
   return (
-    <article className="flex h-full flex-col gap-4 rounded-xl border border-surface-200 bg-surface-100 p-5">
+    <article
+      className={`relative flex h-full flex-col gap-4 rounded-xl border border-surface-200 bg-surface-100 p-5 ${
+        to ? 'transition-colors hover:border-border has-focus-visible:outline-2 has-focus-visible:outline-primary' : ''
+      }`}
+    >
       <header className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           {icono && (
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-subtle">
-              <img src={icono} alt="" className="h-5 w-5" />
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-primary-subtle lg:h-12 lg:w-12">
+              <img src={icono} alt="" className="h-7 w-7" />
             </span>
           )}
-          <h3 className="text-h5 text-ink">{getEspecialidadLabel(category)}</h3>
+          <h3 className="text-h5 text-ink">
+            {to ? (
+              <Link to={to} className="outline-none after:absolute after:inset-0 after:rounded-xl after:content-['']">
+                {titulo}
+              </Link>
+            ) : (
+              titulo
+            )}
+          </h3>
         </div>
         <EstadoBadge estado={status} />
       </header>
@@ -33,7 +49,7 @@ export default function SolicitudCard({ solicitud, estado, destacarEstado = fals
         <li className="flex items-center gap-1.5">
           <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="sr-only">Barrio:</span>
-          {neighborhoodName}, CABA
+          {neighborhoodName}
         </li>
         {textoFecha && (
           <li className="flex items-center gap-1.5">
@@ -45,13 +61,15 @@ export default function SolicitudCard({ solicitud, estado, destacarEstado = fals
 
       {estado && (
         <p
-          className={`rounded-sm px-3 py-2 text-body-sm ${destacarEstado ? 'bg-warning-subtle text-ink' : 'bg-surface-50 text-ink-muted'}`}
+          className={`text-body-sm ${destacarEstado ? 'rounded-sm bg-warning-subtle px-3 py-2 text-ink' : 'text-ink-muted'}`}
         >
           {estado}
         </p>
       )}
 
-      {children && <div className="mt-auto flex flex-wrap gap-2 border-t border-surface-200 pt-4">{children}</div>}
+      {children && (
+        <div className="relative z-10 mt-auto flex flex-wrap gap-2 border-t border-surface-200 pt-4">{children}</div>
+      )}
     </article>
   )
 }

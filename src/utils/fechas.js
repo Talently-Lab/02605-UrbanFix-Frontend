@@ -8,6 +8,10 @@ export const formatFechaCorta = (iso) =>
 export const formatFechaHora = (iso) =>
   `${formatFechaCorta(iso)} a las ${new Date(iso).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}`
 
+// "4 nov, 14:30": la versión corta, para las tarjetas.
+export const formatFechaHoraBreve = (iso) =>
+  `${formatFechaCorta(iso)}, ${new Date(iso).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}`
+
 // Horas enteras que faltan hasta `iso` (0 si ya pasó).
 export const horasRestantes = (iso) => Math.max(0, Math.ceil((new Date(iso) - Date.now()) / (60 * 60 * 1000)))
 
