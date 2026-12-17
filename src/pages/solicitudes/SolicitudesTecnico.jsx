@@ -1,38 +1,24 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import CargaDatos from '../../components/dashboard/CargaDatos.jsx'
-import DatosDeContacto from '../../components/solicitudes/DatosDeContacto.jsx'
+import OfertaCard from '../../components/solicitudes/OfertaCard.jsx'
+import TrabajoActivoCard from '../../components/solicitudes/TrabajoActivoCard.jsx'
 import ListaConDetalle from '../../components/solicitudes/ListaConDetalle.jsx'
 import SolicitudCard from '../../components/solicitudes/SolicitudCard.jsx'
-import Button from '../../components/ui/Button.jsx'
 import Alert from '../../components/ui/Alert.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
 import { EsqueletoLista, EsqueletoTarjeta } from '../../components/ui/Esqueleto.jsx'
 import { MENSAJES } from '../../constants/mensajes.js'
-import { getHorarioLabel, ESTADOS_SOLICITUD } from '../../constants/solicitudes.js'
+import { ESTADOS_SOLICITUD } from '../../constants/solicitudes.js'
 import { useAccionesTecnico } from '../../hooks/useAccionesTecnico.jsx'
 import { useAsync } from '../../hooks/useAsync.js'
 import { useRecargarAlVencer } from '../../hooks/useRecargarAlVencer.js'
 import { useEsEscritorio } from '../../hooks/useEsEscritorio.js'
 import { useAvisoDeNavegacion } from '../../hooks/useAvisoDeNavegacion.js'
 import { getMisTrabajos, getSolicitudesParaRevisar } from '../../services/solicitudesService.js'
-import { formatFechaCorta, formatFechaHora } from '../../utils/fechas.js'
+import { formatFechaCorta } from '../../utils/fechas.js'
 
 const ESTADOS_ACTIVOS = [ESTADOS_SOLICITUD.ACEPTADA, ESTADOS_SOLICITUD.EN_CURSO]
-
-// Iniciar cuando está aceptado y Completar cuando está en curso (bloques 17 y 18).
-const SIGUIENTE_PASO = {
-  [ESTADOS_SOLICITUD.ACEPTADA]: {
-    accion: 'iniciar',
-    label: 'Marcar en curso',
-    texto: 'Coordiná la visita con el cliente. Cuando empieces el trabajo, marcalo en curso.',
-  },
-  [ESTADOS_SOLICITUD.EN_CURSO]: {
-    accion: 'completar',
-    label: 'Marcar completado',
-    texto: 'Cuando termines, marcalo como completado para volver a recibir solicitudes.',
-  },
-}
 
 function fechaTrabajo(t) {
   // `startedAt` todavía no está en el contrato: cuando backend lo mande, se muestra "En curso desde el …".
@@ -64,14 +50,15 @@ export default function SolicitudesTecnico() {
   const historial = (trabajos.data ?? []).filter((t) => !ESTADOS_ACTIVOS.includes(t.status))
   const ofertas = paraRevisar.data ?? []
 
-  // Escritorio: el detalle de la seleccionada (?ver=id) va al costado, con sus botones; las tarjetas quedan sin
-  // botones (Design QA del técnico, punto 1). Si no hay ninguna elegida: el trabajo activo o la primera para revisar.
+  // Figma (Solicitudes del técnico): con un trabajo activo, ocupa todo el ancho y no hay panel. Sin trabajo activo, en
+  // escritorio el detalle de la elegida (?ver=id) va al costado; si no se eligió ninguna, la primera para revisar.
   const esEscritorio = useEsEscritorio()
+  const conPanel = esEscritorio && !activo
   const [searchParams, setSearchParams] = useSearchParams()
   const [avisoRechazo, setAvisoRechazo] = useState('')
-  const todas = [activo, ...ofertas, ...historial].filter(Boolean)
-  const seleccionadaId = todas.find((s) => s.id === searchParams.get('ver'))?.id ?? todas[0]?.id
-  const destino = (s) => (esEscritorio ? `?ver=${s.id}` : `/solicitudes/${s.id}`)
+  const elegibles = [...ofertas, ...historial]
+  const seleccionadaId = elegibles.find((s) => s.id === searchParams.get('ver'))?.id ?? elegibles[0]?.id
+  const destino = (s) => (conPanel ? `?ver=${s.id}` : `/solicitudes/${s.id}`)
   const recargarTodo = () => {
     paraRevisar.recargar()
     trabajos.recargar()
@@ -90,22 +77,7 @@ export default function SolicitudesTecnico() {
       <Bloque titulo="Trabajo activo">
         <CargaDatos loading={trabajos.loading} error={trabajos.error} esqueleto={<EsqueletoTarjeta />}>
           {activo ? (
-            <SolicitudCard
-              solicitud={activo}
-              estado={SIGUIENTE_PASO[activo.status].texto}
-              fecha={fechaTrabajo(activo)}
-              to={destino(activo)}
-              seleccionada={esEscritorio && activo.id === seleccionadaId}
-            >
-              {!esEscritorio && <DatosDeContacto solicitudId={activo.id} />}
-              <Button
-                type="button"
-                onClick={() => acciones.pedir(SIGUIENTE_PASO[activo.status].accion, activo)}
-                className="w-full sm:w-auto"
-              >
-                {SIGUIENTE_PASO[activo.status].label}
-              </Button>
-            </SolicitudCard>
+            <TrabajoActivoCard trabajo={activo} onAccion={acciones.pedir} />
           ) : (
             <EmptyState
               title="No tenés un trabajo activo"
@@ -115,39 +87,13 @@ export default function SolicitudesTecnico() {
         </CargaDatos>
       </Bloque>
 
-      <Bloque titulo="Para revisar">
+      <Bloque titulo={ofertas.length > 0 ? `Para revisar (${ofertas.length})` : 'Para revisar'}>
         <CargaDatos loading={paraRevisar.loading} error={paraRevisar.error} esqueleto={<EsqueletoLista cantidad={2} />}>
           {ofertas.length > 0 ? (
-            <ul className="flex flex-col gap-4">
+            <ul className="flex flex-col gap-3">
               {ofertas.map((s) => (
                 <li key={s.id}>
-                  <SolicitudCard
-                    solicitud={s}
-                    estado={`Respondé antes del ${formatFechaHora(s.offer.expiresAt)} · Horario: ${getHorarioLabel(s.preferredTime).toLowerCase()}`}
-                    fecha={`Recibida el ${formatFechaCorta(s.offer.createdAt)}`}
-                    to={destino(s)}
-                    seleccionada={esEscritorio && s.id === seleccionadaId}
-                  >
-                    {!esEscritorio && (
-                      <>
-                        <Button
-                          type="button"
-                          onClick={() => acciones.pedir('aceptar', s)}
-                          className="flex-1 sm:flex-none"
-                        >
-                          Aceptar
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="danger"
-                          onClick={() => acciones.pedir('rechazar', s)}
-                          className="flex-1 sm:flex-none"
-                        >
-                          Rechazar
-                        </Button>
-                      </>
-                    )}
-                  </SolicitudCard>
+                  <OfertaCard solicitud={s} to={destino(s)} seleccionada={conPanel && s.id === seleccionadaId} />
                 </li>
               ))}
             </ul>
@@ -162,16 +108,17 @@ export default function SolicitudesTecnico() {
         </CargaDatos>
       </Bloque>
 
+      {/* Design QA: el historial queda como estaba (tarjetas), con el ícono nuevo y sin ", CABA". */}
       {historial.length > 0 && (
         <Bloque titulo="Historial">
-          <ul className="flex flex-col gap-4">
+          <ul className={`grid gap-4 ${conPanel ? '' : 'lg:grid-cols-2'}`}>
             {historial.map((t) => (
               <li key={t.id}>
                 <SolicitudCard
                   solicitud={t}
                   fecha={fechaTrabajo(t)}
                   to={destino(t)}
-                  seleccionada={esEscritorio && t.id === seleccionadaId}
+                  seleccionada={conPanel && t.id === seleccionadaId}
                 />
               </li>
             ))}
@@ -192,7 +139,7 @@ export default function SolicitudesTecnico() {
 
       {aviso}
 
-      {esEscritorio ? (
+      {conPanel ? (
         <ListaConDetalle seleccionadaId={seleccionadaId} onCambio={recargarTodo} onRechazada={alRechazar}>
           {secciones}
         </ListaConDetalle>

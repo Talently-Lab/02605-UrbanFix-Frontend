@@ -1,7 +1,8 @@
-import { Lock, MapPin, Phone } from 'lucide-react'
+import { CalendarDays, Lock, MapPin, Phone, User } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import CargaDatos from '../dashboard/CargaDatos.jsx'
 import EstadoBadge from '../EstadoBadge.jsx'
+import Badge from '../ui/Badge.jsx'
 import { EsqueletoDetalle } from '../ui/Esqueleto.jsx'
 import Seguimiento from './Seguimiento.jsx'
 import Alert from '../ui/Alert.jsx'
@@ -16,14 +17,32 @@ import { useAccionesTecnico } from '../../hooks/useAccionesTecnico.jsx'
 import { useAsync } from '../../hooks/useAsync.js'
 import { useRecargarAlVencer } from '../../hooks/useRecargarAlVencer.js'
 import { ROLES } from '../../router/roles.js'
-import { cancelarSolicitud, getMisSolicitudes, getSolicitud } from '../../services/solicitudesService.js'
-import { formatFechaHora } from '../../utils/fechas.js'
+import {
+  cancelarSolicitud,
+  getMisSolicitudes,
+  getSolicitud,
+  getSolicitudesParaRevisar,
+} from '../../services/solicitudesService.js'
+import { formatFechaHora, horasRestantes } from '../../utils/fechas.js'
 
 // El detalle (bloque 12A) no dice si la oferta sigue vigente: para el cliente se toma `offerExpiresAt` de
 // su listado (bloque 10), así se sabe si espera la respuesta o si tiene que elegir otro técnico.
 async function cargarParaCliente(id) {
   const [solicitud, mias] = await Promise.all([getSolicitud(id), getMisSolicitudes()])
   return { ...solicitud, offerExpiresAt: mias.find((s) => s.id === id)?.offerExpiresAt ?? null }
+}
+
+// Al técnico con una oferta vigente, el detalle tampoco le dice cuándo vence ni cuándo la recibió: salen de su
+// listado de ofertas (bloque 11), junto con cuántas otras tiene (al aceptar, vuelven a sus clientes).
+async function cargarParaTecnico(id) {
+  const solicitud = await getSolicitud(id)
+  if (solicitud.status !== ESTADOS_SOLICITUD.PENDIENTE) return solicitud
+  const ofertas = await getSolicitudesParaRevisar()
+  return {
+    ...solicitud,
+    offer: ofertas.find((o) => o.id === id)?.offer ?? null,
+    otrasOfertas: ofertas.filter((o) => o.id !== id).length,
+  }
 }
 
 // Contenido del detalle de una solicitud: lo usan la página /solicitudes/:id (celular) y el panel de la derecha de
@@ -37,7 +56,7 @@ async function cargarParaCliente(id) {
 export default function DetalleSolicitud({ id, onCambio, onRechazada }) {
   const { user } = useAuth()
   const esCliente = user.role === ROLES.CLIENTE
-  const cargar = useCallback(() => (esCliente ? cargarParaCliente(id) : getSolicitud(id)), [esCliente, id])
+  const cargar = useCallback(() => (esCliente ? cargarParaCliente(id) : cargarParaTecnico(id)), [esCliente, id])
   const { data: solicitud, loading, error, recargar } = useAsync(cargar)
   // Si la oferta vence con la pantalla abierta, se actualiza para mostrar "Elegir otro técnico".
   useRecargarAlVencer([solicitud?.offerExpiresAt], recargar)
@@ -56,16 +75,20 @@ export default function DetalleSolicitud({ id, onCambio, onRechazada }) {
       {acciones.aviso}
 
       <CargaDatos loading={loading} error={error} texto="Cargando la solicitud…" esqueleto={<EsqueletoDetalle />}>
-        {solicitud && (
-          <>
-            <Encabezado solicitud={solicitud} />
-            {esCliente ? (
-              <DetalleCliente solicitud={solicitud} onCambio={cambio} />
-            ) : (
-              <DetalleTecnico solicitud={solicitud} onAccion={acciones.pedir} />
-            )}
-            <Historial solicitud={solicitud} esCliente={esCliente} />
-          </>
+        {solicitud && !esCliente && solicitud.status === ESTADOS_SOLICITUD.PENDIENTE ? (
+          <DetalleOferta solicitud={solicitud} onAccion={acciones.pedir} />
+        ) : (
+          solicitud && (
+            <>
+              <Encabezado solicitud={solicitud} />
+              {esCliente ? (
+                <DetalleCliente solicitud={solicitud} onCambio={cambio} />
+              ) : (
+                <DetalleTecnico solicitud={solicitud} onAccion={acciones.pedir} />
+              )}
+              <Historial solicitud={solicitud} esCliente={esCliente} />
+            </>
+          )
         )}
       </CargaDatos>
 
@@ -316,5 +339,99 @@ function Historial({ solicitud, esCliente }) {
     <Bloque titulo="Seguimiento">
       <Seguimiento solicitud={solicitud} esCliente={esCliente} />
     </Bloque>
+  )
+}
+
+// --- Oferta para el técnico (Figma: Solicitudes del técnico, panel "Para revisar") ---
+
+// Todo en una tarjeta: cuánto queda para responder, el problema, dónde, el cliente (cuando backend mande
+// `clientName`), cuándo llegó, y Aceptar o Rechazar (los dos piden confirmación).
+function DetalleOferta({ solicitud, onAccion }) {
+  const { offer, otrasOfertas = 0 } = solicitud
+  const icono = ESPECIALIDADES.find((e) => e.value === solicitud.category)?.icono
+  const horas = offer && horasRestantes(offer.expiresAt)
+
+  return (
+    <article className="flex flex-col gap-5 rounded-xl border border-surface-200 bg-surface-100 p-5 lg:p-6">
+      <header className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          {icono && (
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-primary-subtle">
+              <img src={icono} alt="" className="h-6 w-6" />
+            </span>
+          )}
+          <h1 className="text-h4 text-ink">{getEspecialidadLabel(solicitud.category)}</h1>
+        </div>
+        <Badge className="bg-warning-subtle" dotClassName="bg-warning">
+          Para revisar
+        </Badge>
+      </header>
+
+      {offer && (
+        <p className="rounded-md bg-warning-subtle px-4 py-3 text-body-sm text-ink">
+          <span className="font-semibold">
+            Quedan {horas} {horas === 1 ? 'hora' : 'horas'} para responder
+          </span>{' '}
+          (hasta el {formatFechaHora(offer.expiresAt)}). Si no respondés, la solicitud vuelve al cliente para que elija
+          a otro técnico.
+        </p>
+      )}
+
+      <section className="flex flex-col gap-1">
+        <h2 className="text-body font-semibold text-ink">El problema</h2>
+        <p className="text-body break-words whitespace-pre-line text-ink">{solicitud.description}</p>
+        <p className="text-body-sm text-ink-muted">Horario preferido: {getHorarioLabel(solicitud.preferredTime)}</p>
+      </section>
+
+      <dl className="grid gap-4 text-body-sm sm:grid-cols-3">
+        <DatoOferta titulo="Dónde" icono={MapPin}>
+          {solicitud.neighborhoodName}
+        </DatoOferta>
+        {solicitud.clientName && (
+          <DatoOferta titulo="Cliente" icono={User}>
+            {solicitud.clientName}
+          </DatoOferta>
+        )}
+        {offer && (
+          <DatoOferta titulo="Recibida" icono={CalendarDays}>
+            {formatFechaHora(offer.createdAt)}
+          </DatoOferta>
+        )}
+      </dl>
+
+      <p className="flex gap-1.5 text-body-sm text-ink-muted">
+        <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+        La dirección exacta y el teléfono del cliente se muestran cuando aceptás.
+      </p>
+
+      <div className="flex flex-col gap-3 border-t border-surface-200 pt-5">
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Button type="button" onClick={() => onAccion('aceptar', solicitud)}>
+            Aceptar
+          </Button>
+          <Button type="button" variant="danger" onClick={() => onAccion('rechazar', solicitud)}>
+            Rechazar
+          </Button>
+        </div>
+        <p className="text-body-sm text-ink-muted">
+          Antes de aceptar o rechazar te pedimos que confirmes. Al aceptar,{' '}
+          {otrasOfertas > 0 &&
+            `${otrasOfertas === 1 ? 'tu otra solicitud vuelve a su cliente' : `tus otras ${otrasOfertas} solicitudes vuelven a sus clientes`} y `}
+          no recibís nuevas hasta completar el trabajo.
+        </p>
+      </div>
+    </article>
+  )
+}
+
+function DatoOferta({ titulo, icono: Icono, children }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <dt className="font-semibold text-ink">{titulo}</dt>
+      <dd className="flex items-center gap-1.5 text-ink-muted">
+        <Icono className="h-4 w-4 shrink-0" aria-hidden="true" />
+        {children}
+      </dd>
+    </div>
   )
 }
