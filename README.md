@@ -57,16 +57,16 @@ Sin `.env`, la app funciona igual con los datos simulados.
 
 ## Rutas
 
-| Ruta                               | Acceso                                      |
-| ---------------------------------- | ------------------------------------------- |
-| `/`                                | Redirige a `/login` o a `/panel`            |
-| `/login`, `/registro`              | Público                                     |
-| `/cuenta-en-revision`              | Técnico pendiente de aprobación o rechazado |
-| `/panel`, `/perfil`                | Cualquier usuario autenticado               |
-| `/solicitudes`, `/solicitudes/:id` | Cliente y técnico                           |
-| `/solicitudes/nueva`               | Cliente                                     |
-| `/solicitudes/:id/elegir-tecnico`  | Cliente                                     |
-| `/admin`, `/admin/tecnicos`        | Administrador                               |
+| Ruta                                                       | Acceso                                                |
+| ---------------------------------------------------------- | ----------------------------------------------------- |
+| `/`                                                        | Redirige a `/login` o a `/panel`                      |
+| `/login`, `/registro`                                      | Público                                               |
+| `/cuenta-en-revision`                                      | Técnico pendiente de aprobación o rechazado           |
+| `/panel`, `/perfil`                                        | Cualquier usuario autenticado                         |
+| `/solicitudes`, `/solicitudes/:id`                         | Cliente y técnico                                     |
+| `/solicitudes/nueva`                                       | Cliente                                               |
+| `/solicitudes/:id/elegir-tecnico`                          | Cliente                                               |
+| `/admin/usuarios`, `/admin/solicitudes`, `/admin/tecnicos` | Administrador (`/admin` y `/panel` llevan a Usuarios) |
 
 Las rutas y sus permisos se definen en `src/router/index.jsx`; los roles, en `src/router/roles.js`.
 

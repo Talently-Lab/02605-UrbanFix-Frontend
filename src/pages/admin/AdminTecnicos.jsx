@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import CargaDatos from '../../components/dashboard/CargaDatos.jsx'
+import EstadoCuenta from '../../components/EstadoCuenta.jsx'
+import { estadoDeCuenta } from '../../constants/cuentas.js'
 import Alert from '../../components/ui/Alert.jsx'
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
@@ -11,7 +13,7 @@ import { ESTADOS_TECNICO } from '../../router/roles.js'
 import { getTecnicos, setAprobacion } from '../../services/adminService.js'
 
 const TABS = [
-  { estado: ESTADOS_TECNICO.PENDIENTE, label: 'Pendientes' },
+  { estado: ESTADOS_TECNICO.PENDIENTE, label: 'Por aprobar' },
   { estado: ESTADOS_TECNICO.APROBADO, label: 'Aprobados' },
   { estado: ESTADOS_TECNICO.RECHAZADO, label: 'Rechazados' },
 ]
@@ -109,10 +111,11 @@ export default function AdminTecnicos() {
                 key={tecnico.id}
                 className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
               >
-                <div className="text-body-sm">
+                <div className="flex flex-col items-start gap-1 text-body-sm">
+                  <EstadoCuenta estado={estadoDeCuenta(tecnico)} />
                   <p className="font-semibold text-ink">{tecnico.name}</p>
                   <p className="text-ink-muted">{tecnico.email}</p>
-                  <p className="mt-1 text-ink-muted">
+                  <p className="text-ink-muted">
                     {listarEspecialidades(tecnico.specialties.map((e) => e.category))} ·{' '}
                     {tecnico.neighborhoods.map((b) => b.name).join(', ')}
                   </p>
