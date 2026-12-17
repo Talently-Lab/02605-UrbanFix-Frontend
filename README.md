@@ -6,17 +6,27 @@ Plataforma web que conecta a clientes que necesitan servicios técnicos con téc
 
 **Demo:** https://urban-fix-frontend-nine.vercel.app
 
+### Cuentas de prueba
+
+Son cuentas de demo en el entorno de QA. Pueden cambiar o reiniciarse sin aviso.
+
+| Rol     | Email     | Contraseña | Qué se puede probar                                   |
+| ------- | --------- | ---------- | ----------------------------------------------------- |
+| Cliente | PENDIENTE | PENDIENTE  | Crear solicitudes, elegir técnico, cancelar           |
+| Técnico | PENDIENTE | PENDIENTE  | Aceptar o rechazar solicitudes, iniciar y completar   |
+| Admin   | PENDIENTE | PENDIENTE  | Aprobar técnicos, suspender usuarios, ver solicitudes |
+
+También se puede crear una cuenta nueva desde `/registro`. Los técnicos nuevos quedan pendientes hasta que un admin los apruebe.
+
 ## Despliegue
 
 La app está publicada en Vercel y se vuelve a desplegar sola con cada merge a `main`. `vercel.json` redirige todas las rutas a `index.html`, para que las rutas de React Router funcionen al recargar o al abrir un link directo.
 
 El proyecto de Vercel está conectado a este repositorio (`Talently-Lab/02605-UrbanFix-Frontend`), con `main` como rama de producción. Si un merge no aparece publicado, revisar en Vercel **Settings → Git** que siga conectado a este repo y no a un fork.
 
-Por ahora el despliegue no define variables de entorno, así que usa los **datos simulados**:
+La demo está conectada con la API de QA de Backend. En Vercel (Settings → Environment Variables, entorno Production) están definidas `VITE_API_URL` y `VITE_USE_MOCK=false`. Si se cambian, hay que volver a desplegar para que se apliquen. El backend tiene que permitir el dominio de la demo en CORS.
 
-- Cada persona arranca sin datos y solo ve lo que carga en su navegador (se guarda en `localStorage`).
-- `urbanfixMock` (datos de ejemplo desde la consola) no existe en Vercel: solo está en desarrollo. Para probar, se crean las cuentas y las solicitudes desde la app (ver [Datos de prueba](#conexión-con-el-backend)).
-- Para conectarla con la API real, configurar `VITE_API_URL` y `VITE_USE_MOCK=false` en Vercel (Settings → Environment Variables) y volver a desplegar. El backend tiene que permitir este dominio en CORS.
+La API de QA está en un servidor gratuito que se apaga si nadie lo usa: el primer inicio de sesión puede tardar unos 20 segundos.
 
 ## Requisitos
 
