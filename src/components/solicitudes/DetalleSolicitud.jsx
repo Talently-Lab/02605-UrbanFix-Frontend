@@ -142,7 +142,7 @@ function Telefono({ numero }) {
   return (
     <a
       href={`tel:${numero}`}
-      className="flex items-center gap-1.5 self-start text-body font-semibold text-primary hover:underline"
+      className="-my-2.5 flex items-center gap-1.5 self-start py-2.5 text-body font-semibold text-primary hover:underline"
     >
       <Phone className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
       {numero}
@@ -353,7 +353,7 @@ function DetalleOferta({ solicitud, onAccion }) {
 
   return (
     <article className="flex flex-col gap-5 rounded-xl border border-surface-200 bg-surface-100 p-5 lg:p-6">
-      <header className="flex items-center justify-between gap-3">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           {icono && (
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-primary-subtle">

@@ -72,7 +72,7 @@ export default function TrabajoActivoCard({ trabajo, onAccion }) {
           {clientPhone ? (
             <a
               href={`tel:${clientPhone}`}
-              className="flex items-center gap-1.5 self-start text-body font-semibold text-primary hover:underline"
+              className="-my-2.5 flex items-center gap-1.5 self-start py-2.5 text-body font-semibold text-primary hover:underline"
             >
               <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
               {clientPhone}

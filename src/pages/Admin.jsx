@@ -166,7 +166,10 @@ function PestanaUsuarios() {
             </span>{' '}
             No pueden ver solicitudes hasta que apruebes su cuenta.
           </p>
-          <Link to="/admin/tecnicos" className="shrink-0 text-body-sm font-semibold text-primary hover:underline">
+          <Link
+            to="/admin/tecnicos"
+            className="-my-2.5 shrink-0 self-start py-2.5 text-body-sm font-semibold text-primary hover:underline sm:self-auto"
+          >
             Ver pendientes
           </Link>
         </div>

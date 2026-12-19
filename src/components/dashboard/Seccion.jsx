@@ -18,7 +18,7 @@ export default function Seccion({ titulo, action, children }) {
 // "Ver todas" (Figma Button-link): se subraya al pasar el mouse.
 export function VerTodas({ to }) {
   return (
-    <Link to={to} className="text-body-sm font-semibold text-primary hover:underline lg:text-body">
+    <Link to={to} className="-my-2.5 py-2.5 text-body-sm font-semibold text-primary hover:underline lg:text-body">
       Ver todas
     </Link>
   )
