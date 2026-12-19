@@ -9,7 +9,7 @@ export default function TecnicoCard({ tecnico, name, checked, onChange }) {
   const { id, specialties, neighborhoods } = tecnico
   return (
     <label
-      className={`flex cursor-pointer items-start gap-4 rounded-xl border-[1.5px] p-5 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary ${
+      className={`relative flex cursor-pointer items-start gap-4 rounded-xl border-[1.5px] p-5 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary ${
         checked ? 'border-primary bg-primary-subtle' : 'border-surface-200 bg-surface-100 hover:border-border'
       }`}
     >

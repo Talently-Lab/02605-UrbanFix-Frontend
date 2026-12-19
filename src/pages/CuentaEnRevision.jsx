@@ -29,7 +29,7 @@ export default function CuentaEnRevision() {
       <header className="border-b border-surface-200">
         <div className="mx-auto flex h-14 max-w-296 items-center justify-between px-4 lg:h-18 lg:px-8">
           <Logo variant="isotipo" to="/cuenta-en-revision" className="lg:hidden" imgClassName="h-8" />
-          <Logo to="/cuenta-en-revision" className="hidden lg:inline-flex" imgClassName="h-8" />
+          <Logo to="/cuenta-en-revision" className="max-lg:hidden" imgClassName="h-8" />
           <div className="flex items-center gap-3">
             <span
               aria-hidden="true"
