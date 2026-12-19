@@ -185,7 +185,7 @@ function DetalleCliente({ solicitud, onCambio }) {
           <p className="text-body text-ink">
             {sinTecnico
               ? MENSAJES.solicitudSinTecnico
-              : `Esperando la respuesta del técnico hasta el ${formatFechaHora(solicitud.offerExpiresAt)}. Vas a ver su nombre y su teléfono cuando acepte.`}
+              : `Esperando la respuesta del técnico hasta el ${formatFechaHora(solicitud.offerExpiresAt)}. Si no responde, podés elegir otro desde esta pantalla.`}
           </p>
         ) : (
           <p className="text-body text-ink-muted">Sin técnico asignado.</p>
@@ -201,13 +201,20 @@ function DetalleCliente({ solicitud, onCambio }) {
       </Bloque>
 
       {pendiente && (
-        <div className="flex flex-col gap-3 sm:flex-row">
-          {sinTecnico && (
-            <ButtonLink to={`/solicitudes/${solicitud.id}/elegir-tecnico`}>Elegir otro técnico</ButtonLink>
-          )}
-          <Button type="button" variant="danger" onClick={() => setConfirmando(true)}>
-            Cancelar solicitud
-          </Button>
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row">
+            {sinTecnico && (
+              <ButtonLink to={`/solicitudes/${solicitud.id}/elegir-tecnico`}>Elegir otro técnico</ButtonLink>
+            )}
+            <Button type="button" variant="danger" onClick={() => setConfirmando(true)}>
+              Cancelar solicitud
+            </Button>
+          </div>
+          {/* D-025: solo el cliente cancela, y solo mientras está pendiente. */}
+          <p className="text-body-sm text-ink-muted">
+            Podés cancelarla mientras esté Pendiente. Una vez que el técnico la acepta, ya no se puede cancelar desde la
+            app.
+          </p>
         </div>
       )}
 

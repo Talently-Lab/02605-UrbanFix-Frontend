@@ -146,4 +146,10 @@
   body {
     @apply bg-surface-50 text-body text-ink;
   }
+
+  /* Por defecto un fieldset no se achica por debajo de su contenido: una fila de chips que se desliza de costado
+     estiraba toda la página en el celular. */
+  fieldset {
+    min-width: 0;
+  }
 }

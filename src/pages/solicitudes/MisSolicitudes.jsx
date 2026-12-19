@@ -3,19 +3,15 @@ import { useState } from 'react'
 import CargaDatos from '../../components/dashboard/CargaDatos.jsx'
 import SolicitudCard from '../../components/solicitudes/SolicitudCard.jsx'
 import Alert from '../../components/ui/Alert.jsx'
-import Button from '../../components/ui/Button.jsx'
 import ButtonLink from '../../components/ui/ButtonLink.jsx'
 import ChipsSeleccion from '../../components/ui/ChipsSeleccion.jsx'
-import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
-import { getEspecialidadLabel } from '../../constants/especialidades.js'
-import { MENSAJES } from '../../constants/mensajes.js'
 import { ESTADOS_SOLICITUD } from '../../constants/solicitudes.js'
 import { useAsync } from '../../hooks/useAsync.js'
 import { useAvisoDeNavegacion } from '../../hooks/useAvisoDeNavegacion.js'
 import { useRecargarAlVencer } from '../../hooks/useRecargarAlVencer.js'
-import { cancelarSolicitud, getMisSolicitudes } from '../../services/solicitudesService.js'
-import { formatFechaHora } from '../../utils/fechas.js'
+import { getMisSolicitudes } from '../../services/solicitudesService.js'
+import { formatFechaHoraBreve } from '../../utils/fechas.js'
 
 const TODAS = 'TODAS'
 
@@ -32,39 +28,37 @@ const FILTROS = [
 // backend; `acceptedAt` no se mira. No se sabe el motivo (rechazo, vencimiento u otro), así que no se nombra.
 const sinTecnico = (s) => s.status === ESTADOS_SOLICITUD.PENDIENTE && !s.technicianId && !s.offerExpiresAt
 
-// La línea que explica en qué está cada solicitud. El nombre del técnico llega recién cuando acepta (RN-015).
+// El próximo paso de cada solicitud (Design QA, C4; textos a revisar con marketing). El detalle tiene el nombre
+// y el teléfono del técnico.
 function textoEstado(s) {
   switch (s.status) {
     case ESTADOS_SOLICITUD.PENDIENTE:
       return s.offerExpiresAt
-        ? `Esperando la respuesta del técnico hasta el ${formatFechaHora(s.offerExpiresAt)}.`
-        : MENSAJES.solicitudSinTecnico
+        ? `Esperando respuesta hasta el ${formatFechaHoraBreve(s.offerExpiresAt)}`
+        : 'Sin técnico asignado. Elegí otro técnico para continuar.'
     case ESTADOS_SOLICITUD.ACEPTADA:
-      return `${s.technicianName} aceptó tu solicitud. Coordiná la visita: el teléfono está en el detalle.`
+      return 'El técnico aceptó tu solicitud'
     case ESTADOS_SOLICITUD.EN_CURSO:
-      return `${s.technicianName} está trabajando en tu solicitud.`
+      return 'El técnico está trabajando'
     case ESTADOS_SOLICITUD.COMPLETADA:
-      return `${s.technicianName} terminó el trabajo.`
+      return 'El técnico terminó el trabajo'
     default:
-      return 'Esta solicitud fue cancelada.'
+      return 'Esta solicitud fue cancelada'
   }
 }
 
-// Figma C4 - Mis solicitudes (cliente). Filtro por estado, y desde cada tarjeta: ver el detalle, elegir otro
-// técnico si quedó sin oferta y cancelar mientras está pendiente (D-025).
+// Figma C4 - Mis solicitudes (cliente). Filtro por estado; cada tarjeta lleva al detalle, que es donde se cancela
+// (D-025). Si quedó sin oferta, la tarjeta suma "Elegir otro técnico".
 export default function MisSolicitudes() {
   const { data, loading, error, recargar } = useAsync(getMisSolicitudes)
-  const avisoInicial = useAvisoDeNavegacion()
-  const [aviso, setAviso] = useState(null)
+  const aviso = useAvisoDeNavegacion()
   const [filtro, setFiltro] = useState(TODAS)
-  const [aCancelar, setACancelar] = useState(null)
-  const [cancelando, setCancelando] = useState(false)
-  const [errorCancelar, setErrorCancelar] = useState('')
-  // Error de una acción que ya no se puede reintentar (la solicitud cambió de estado): va arriba de la lista.
-  const [errorAccion, setErrorAccion] = useState('')
 
   // Cuando vence una oferta con la pantalla abierta, se actualiza para mostrar "Elegir otro técnico".
-  useRecargarAlVencer((data ?? []).map((s) => s.offerExpiresAt), recargar)
+  useRecargarAlVencer(
+    (data ?? []).map((s) => s.offerExpiresAt),
+    recargar,
+  )
 
   const solicitudes = [...(data ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   const visibles = filtro === TODAS ? solicitudes : solicitudes.filter((s) => s.status === filtro)
@@ -73,53 +67,20 @@ export default function MisSolicitudes() {
     return { ...f, label: `${f.label} (${cantidad})` }
   })
 
-  const cerrarCancelar = () => {
-    setACancelar(null)
-    setErrorCancelar('')
-  }
-
-  const confirmarCancelar = async () => {
-    setCancelando(true)
-    setErrorCancelar('')
-    setErrorAccion('')
-    try {
-      await cancelarSolicitud(aCancelar.id)
-      cerrarCancelar()
-      setAviso(MENSAJES.solicitudCancelada)
-      recargar()
-    } catch (err) {
-      // 409: cambió de estado mientras tanto (por ejemplo, el técnico la aceptó). Reintentar no sirve: se cierra
-      // el diálogo, se explica arriba y se actualiza la lista. Otro error (red) se muestra en el diálogo.
-      if (err.status === 409) {
-        cerrarCancelar()
-        setAviso(null)
-        setErrorAccion(err.message)
-      } else {
-        setErrorCancelar(err.message)
-      }
-      recargar()
-    } finally {
-      setCancelando(false)
-    }
-  }
-
-  const avisoVisible = aviso ?? avisoInicial
-
   return (
-    <div className="mx-auto flex max-w-260 flex-col gap-6 px-4 pt-2 pb-8 lg:px-10 lg:pt-4 lg:pb-14">
+    <div className="mx-auto flex max-w-260 flex-col gap-6 px-4 pt-2 pb-8 lg:gap-10 lg:px-10 lg:pt-4 lg:pb-14">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="flex flex-col gap-2">
           <h1 className="text-h4 text-ink lg:text-h3">Mis solicitudes</h1>
           <p className="text-body text-ink-muted">Seguí el estado de cada pedido y elegí otro técnico si hace falta.</p>
         </div>
-        <ButtonLink to="/solicitudes/nueva" variant="accent" size="cta" className="w-full shrink-0 lg:w-auto">
+        <ButtonLink to="/solicitudes/nueva" size="cta" className="w-full shrink-0 lg:w-auto">
           <Plus className="h-4.5 w-4.5" aria-hidden="true" />
           Crear solicitud
         </ButtonLink>
       </div>
 
-      {errorAccion && <Alert variant="error">{errorAccion}</Alert>}
-      {!errorAccion && avisoVisible && <Alert variant="success">{avisoVisible}</Alert>}
+      {aviso && <Alert variant="success">{aviso}</Alert>}
 
       <CargaDatos loading={loading} error={error}>
         {solicitudes.length === 0 ? (
@@ -140,6 +101,7 @@ export default function MisSolicitudes() {
                   value={filtro}
                   onChange={(e) => setFiltro(e.target.value)}
                   enUnaFila
+                  conMarca={false}
                 />
               </div>
             </fieldset>
@@ -147,27 +109,19 @@ export default function MisSolicitudes() {
             {visibles.length === 0 ? (
               <EmptyState title="No hay solicitudes con este estado" />
             ) : (
-              <ul className="grid gap-4 lg:grid-cols-2">
+              <ul className="flex flex-col gap-4">
                 {visibles.map((s) => (
                   <li key={s.id}>
-                    <SolicitudCard solicitud={s} estado={textoEstado(s)} destacarEstado={sinTecnico(s)}>
+                    <SolicitudCard
+                      solicitud={s}
+                      estado={textoEstado(s)}
+                      destacarEstado={sinTecnico(s)}
+                      to={`/solicitudes/${s.id}`}
+                    >
                       {sinTecnico(s) && (
                         <ButtonLink to={`/solicitudes/${s.id}/elegir-tecnico`} className="w-full sm:w-auto">
                           Elegir otro técnico
                         </ButtonLink>
-                      )}
-                      <ButtonLink to={`/solicitudes/${s.id}`} variant="secondary" className="flex-1 sm:flex-none">
-                        Ver detalle
-                      </ButtonLink>
-                      {s.status === ESTADOS_SOLICITUD.PENDIENTE && (
-                        <Button
-                          type="button"
-                          variant="danger"
-                          onClick={() => setACancelar(s)}
-                          className="flex-1 sm:flex-none"
-                        >
-                          Cancelar
-                        </Button>
                       )}
                     </SolicitudCard>
                   </li>
@@ -177,24 +131,6 @@ export default function MisSolicitudes() {
           </>
         )}
       </CargaDatos>
-
-      <ConfirmDialog
-        open={Boolean(aCancelar)}
-        title="¿Cancelar la solicitud?"
-        confirmLabel="Sí, cancelar"
-        variant="danger"
-        loading={cancelando}
-        error={errorCancelar}
-        onConfirm={confirmarCancelar}
-        onClose={cerrarCancelar}
-      >
-        {aCancelar && (
-          <p>
-            Vas a cancelar tu solicitud de {getEspecialidadLabel(aCancelar.category).toLowerCase()}. Si el técnico
-            todavía no respondió, deja de verla. Esta acción no se puede deshacer.
-          </p>
-        )}
-      </ConfirmDialog>
     </div>
   )
 }
