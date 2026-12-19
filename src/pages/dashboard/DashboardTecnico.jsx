@@ -4,11 +4,13 @@ import CargaDatos from '../../components/dashboard/CargaDatos.jsx'
 import ResumenEstados from '../../components/dashboard/ResumenEstados.jsx'
 import Seccion, { VerTodas } from '../../components/dashboard/Seccion.jsx'
 import EstadoBadge from '../../components/EstadoBadge.jsx'
+import DatosDeContacto from '../../components/solicitudes/DatosDeContacto.jsx'
 import Badge from '../../components/ui/Badge.jsx'
 import Button from '../../components/ui/Button.jsx'
 import ButtonLink from '../../components/ui/ButtonLink.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
 import { getEspecialidadLabel } from '../../constants/especialidades.js'
+import { MENSAJES } from '../../constants/mensajes.js'
 import { ESTADOS_SOLICITUD } from '../../constants/solicitudes.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useAccionesTecnico } from '../../hooks/useAccionesTecnico.jsx'
@@ -36,7 +38,10 @@ export default function DashboardTecnico() {
     trabajos.recargar()
   })
   // Cuando vence una oferta con la pantalla abierta, deja de mostrarse (ya no se puede aceptar).
-  useRecargarAlVencer((paraRevisar.data ?? []).map((s) => s.offer?.expiresAt), paraRevisar.recargar)
+  useRecargarAlVencer(
+    (paraRevisar.data ?? []).map((s) => s.offer?.expiresAt),
+    paraRevisar.recargar,
+  )
 
   return (
     <div className="mx-auto flex max-w-260 flex-col gap-10 px-4 pb-8 lg:gap-8 lg:px-10 lg:pt-4 lg:pb-14">
@@ -87,8 +92,12 @@ function Contenido({ paraRevisar, trabajos, onAccion }) {
           ) : (
             <EmptyState
               className="lg:m-6"
-              title="No tenés solicitudes para revisar"
-              description="Cuando un cliente te elija, la vas a ver acá. Tenés 24 horas para responder cada una."
+              title="No tenés solicitudes para responder"
+              description={
+                activo
+                  ? MENSAJES.sinSolicitudesConTrabajoActivo
+                  : 'Cuando un cliente te elija, la vas a ver acá. Tenés 24 horas para responder cada una.'
+              }
             />
           )}
         </CargaDatos>
@@ -177,7 +186,13 @@ const SIGUIENTE_PASO = {
 function TrabajoActivo({ trabajo, onAccion }) {
   const siguiente = trabajo && SIGUIENTE_PASO[trabajo.status]
   return (
-    <section className="flex flex-col gap-4 rounded-xl border border-surface-200 bg-surface-100 p-5 lg:p-6">
+    <section
+      className={`relative flex flex-col gap-4 rounded-xl border border-surface-200 bg-surface-100 p-5 lg:p-6 ${
+        trabajo
+          ? 'transition-colors hover:border-border has-focus-visible:outline-2 has-focus-visible:outline-primary'
+          : ''
+      }`}
+    >
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-[1.1875rem] leading-7 font-semibold text-ink lg:text-h4">Trabajo activo</h2>
         <span className="lg:hidden">
@@ -195,7 +210,13 @@ function TrabajoActivo({ trabajo, onAccion }) {
         {trabajo ? (
           <div className="flex flex-col gap-1">
             <span className="flex flex-wrap items-center gap-2 text-body font-semibold text-ink">
-              {getEspecialidadLabel(trabajo.category)}
+              {/* Toda la tarjeta abre el detalle (Design QA del técnico, punto 6): el link se estira sobre ella. */}
+              <Link
+                to={`/solicitudes/${trabajo.id}`}
+                className="outline-none after:absolute after:inset-0 after:rounded-xl after:content-['']"
+              >
+                {getEspecialidadLabel(trabajo.category)}
+              </Link>
               <span className="hidden lg:inline">
                 <EstadoBadge estado={trabajo.status} />
               </span>
@@ -208,25 +229,28 @@ function TrabajoActivo({ trabajo, onAccion }) {
             No tenés un trabajo activo. Cuando aceptes una solicitud, la vas a ver acá y en Mis trabajos.
           </p>
         )}
-        <div className="order-last flex shrink-0 flex-col gap-2 sm:flex-row lg:order-0">
-          {siguiente && (
+        <div className="relative z-10 order-last flex shrink-0 flex-col gap-2 sm:flex-row lg:order-0">
+          {siguiente ? (
             <Button type="button" onClick={() => onAccion(siguiente.accion, trabajo)} className="w-full lg:w-auto">
               {siguiente.label}
             </Button>
+          ) : (
+            <ButtonLink to={RUTA_TRABAJOS} className="w-full lg:w-auto">
+              Ver en mis trabajos
+            </ButtonLink>
           )}
-          <ButtonLink
-            to={trabajo ? `/solicitudes/${trabajo.id}` : RUTA_TRABAJOS}
-            variant={siguiente ? 'secondary' : 'primary'}
-            className="w-full lg:w-auto"
-          >
-            {trabajo ? 'Ver detalle' : 'Ver en mis trabajos'}
-          </ButtonLink>
         </div>
         <p className="rounded-[10px] bg-primary-subtle px-4 py-3 text-body text-ink lg:hidden">
           Solo podés tener un trabajo activo a la vez. Mientras lo tengas, no recibís solicitudes nuevas ni podés
           aceptar otras.
         </p>
       </div>
+
+      {trabajo && (
+        <div className="relative z-10">
+          <DatosDeContacto solicitudId={trabajo.id} />
+        </div>
+      )}
 
       <p className="hidden rounded-[10px] bg-primary-subtle px-4 py-3 text-body text-ink lg:block">
         Solo podés tener un trabajo activo a la vez. Mientras lo tengas, no recibís solicitudes nuevas ni podés aceptar

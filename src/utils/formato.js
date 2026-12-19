@@ -23,3 +23,7 @@ export const telefonoInternacional = (telefono, tipo = 'MOBILE') =>
 
 // Al revés: de un número guardado (+549… o +54…) saca si es celular o fijo, para editarlo.
 export const tipoDeTelefono = (telefono = '') => (telefono.startsWith('+549') ? 'MOBILE' : 'LANDLINE')
+
+// "Calle 123, Piso 2, Depto. B"
+export const formatDireccionCompleta = ({ street, streetNumber, floor, apartment }) =>
+  [`${street} ${streetNumber}`, floor && `Piso ${floor}`, apartment && `Depto. ${apartment}`].filter(Boolean).join(', ')
