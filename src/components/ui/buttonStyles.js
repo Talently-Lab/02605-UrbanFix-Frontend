@@ -4,6 +4,8 @@ const VARIANTS = {
     'bg-primary text-sobre-oscuro enabled:hover:bg-primary-hover enabled:hover:text-sobre-oscuro-2 disabled:bg-surface-200',
   accent: 'bg-accent text-sobre-oscuro enabled:hover:bg-accent-hover disabled:bg-surface-200',
   secondary: 'bg-primary-subtle text-primary enabled:hover:text-ink disabled:bg-surface-200',
+  // Figma: "Marcar como completado" del trabajo activo.
+  success: 'bg-success text-sobre-oscuro enabled:hover:brightness-90 disabled:bg-surface-200',
   danger: 'border-[1.5px] border-danger text-danger enabled:hover:bg-danger-subtle disabled:border-border',
 }
 
