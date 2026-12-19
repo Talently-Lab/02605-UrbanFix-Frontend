@@ -8,13 +8,13 @@ Plataforma web que conecta a clientes que necesitan servicios técnicos con téc
 
 ### Cuentas de prueba
 
-Son cuentas de demo en el entorno de QA. Pueden cambiar o reiniciarse sin aviso.
+Son cuentas de demo en el entorno de QA. Pueden cambiar o reiniciarse sin aviso. La contraseña del admin no se publica porque el repositorio es público: se comparte por privado con quien evalúa.
 
-| Rol     | Email     | Contraseña | Qué se puede probar                                   |
-| ------- | --------- | ---------- | ----------------------------------------------------- |
-| Cliente | PENDIENTE | PENDIENTE  | Crear solicitudes, elegir técnico, cancelar           |
-| Técnico | PENDIENTE | PENDIENTE  | Aceptar o rechazar solicitudes, iniciar y completar   |
-| Admin   | PENDIENTE | PENDIENTE  | Aprobar técnicos, suspender usuarios, ver solicitudes |
+| Rol     | Email                           | Contraseña          | Qué se puede probar                                                     |
+| ------- | ------------------------------- | ------------------- | ----------------------------------------------------------------------- |
+| Cliente | `cliente.demo@urbanfix.example` | `UF2605Demo!Client` | Crear solicitudes, elegir técnico, cancelar                             |
+| Técnico | `tecnico.demo@urbanfix.example` | `UF2605Demo!Tec`    | Aceptar o rechazar solicitudes, iniciar y completar (plomería, Palermo) |
+| Admin   | `admin.demo@urbanfix.example`   | Se pide al equipo   | Aprobar técnicos, suspender usuarios, ver solicitudes                   |
 
 También se puede crear una cuenta nueva desde `/registro`. Los técnicos nuevos quedan pendientes hasta que un admin los apruebe.
 
