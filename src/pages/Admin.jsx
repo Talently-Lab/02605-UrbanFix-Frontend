@@ -1,9 +1,10 @@
-import { useCallback, useId, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useCallback, useState } from 'react'
+import { Link } from 'react-router'
 import CargaDatos from '../components/dashboard/CargaDatos.jsx'
 import EstadoBadge from '../components/EstadoBadge.jsx'
+import EstadoCuenta from '../components/EstadoCuenta.jsx'
+import { estadoDeCuenta } from '../constants/cuentas.js'
 import Alert from '../components/ui/Alert.jsx'
-import Badge from '../components/ui/Badge.jsx'
 import Button from '../components/ui/Button.jsx'
 import ConfirmDialog from '../components/ui/ConfirmDialog.jsx'
 import EmptyState from '../components/ui/EmptyState.jsx'
@@ -13,16 +14,11 @@ import { getEspecialidadLabel } from '../constants/especialidades.js'
 import { MENSAJES } from '../constants/mensajes.js'
 import { ESTADOS_SOLICITUD } from '../constants/solicitudes.js'
 import { useAsync } from '../hooks/useAsync.js'
-import { ROLE_LABELS, ROLES } from '../router/roles.js'
-import { getUsuarios, reactivarUsuario, suspenderUsuario } from '../services/adminService.js'
+import { ESTADOS_TECNICO, ROLE_LABELS, ROLES } from '../router/roles.js'
+import { getTecnicos, getUsuarios, reactivarUsuario, suspenderUsuario } from '../services/adminService.js'
 import { PROBLEMAS } from '../services/apiError.js'
 import { cancelarSolicitud, getTodasLasSolicitudes } from '../services/solicitudesService.js'
 import { formatFechaCorta } from '../utils/fechas.js'
-
-const PESTANAS = [
-  { id: 'usuarios', label: 'Usuarios' },
-  { id: 'solicitudes', label: 'Solicitudes' },
-]
 
 const ESTADOS_CUENTA = { ACTIVE: 'Activo', SUSPENDED: 'Suspendido' }
 
@@ -38,64 +34,30 @@ const ETIQUETAS_ESTADO = {
 // (D-026). Las completadas y las ya canceladas no se pueden cancelar.
 const CANCELABLES = [ESTADOS_SOLICITUD.PENDIENTE, ESTADOS_SOLICITUD.ACEPTADA, ESTADOS_SOLICITUD.EN_CURSO]
 
-// /admin: pestañas de Usuarios y Solicitudes. La pestaña elegida queda en la URL (?pestana=solicitudes) para
-// poder compartirla y volver a ella. PROVISORIO: el admin no tiene Figma; sigue el estilo de C1 y T1.
-export default function Admin() {
-  const [searchParams, setSearchParams] = useSearchParams()
-  const actual = PESTANAS.some((p) => p.id === searchParams.get('pestana')) ? searchParams.get('pestana') : 'usuarios'
-  const baseId = useId()
+const SECCIONES = {
+  usuarios: {
+    titulo: 'Gestión de usuarios',
+    bajada: 'Aprobá cuentas de técnicos y administrá el acceso de clientes y técnicos.',
+    Contenido: PestanaUsuarios,
+  },
+  solicitudes: {
+    titulo: 'Solicitudes',
+    bajada: 'Consultá todas las solicitudes y cancelá las que necesiten moderación.',
+    Contenido: PestanaSolicitudes,
+  },
+}
 
-  // Flechas izquierda y derecha para pasar de pestaña (patrón de pestañas de WAI-ARIA).
-  const handleKeyDown = (e) => {
-    const indice = PESTANAS.findIndex((p) => p.id === actual)
-    const delta = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
-    if (!delta) return
-    const siguiente = PESTANAS[(indice + delta + PESTANAS.length) % PESTANAS.length]
-    setSearchParams({ pestana: siguiente.id }, { replace: true })
-    document.getElementById(`${baseId}-${siguiente.id}-tab`)?.focus()
-  }
-
+// /admin/usuarios y /admin/solicitudes (Design QA del admin: el menú es Usuarios · Solicitudes, sin dashboard).
+export default function Admin({ seccion }) {
+  const { titulo, bajada, Contenido } = SECCIONES[seccion]
   return (
     <div className="mx-auto flex max-w-300 flex-col gap-6 px-4 pt-2 pb-8 lg:px-10 lg:pt-4 lg:pb-14">
       <div className="flex flex-col gap-2">
-        <h1 className="text-h4 text-ink lg:text-h3">Administración</h1>
-        <p className="text-body text-ink-muted">
-          Consultá y moderá las cuentas y las solicitudes. La aprobación de técnicos está en{' '}
-          <Link to="/admin/tecnicos" className="font-semibold text-primary hover:underline">
-            Técnicos
-          </Link>
-          .
-        </p>
+        <h1 className="text-h4 text-ink lg:text-h3">{titulo}</h1>
+        <p className="text-body text-ink-muted">{bajada}</p>
       </div>
-
-      <div role="tablist" aria-label="Secciones de administración" className="flex gap-2 border-b border-border">
-        {PESTANAS.map(({ id, label }) => (
-          <button
-            key={id}
-            id={`${baseId}-${id}-tab`}
-            type="button"
-            role="tab"
-            aria-selected={actual === id}
-            aria-controls={`${baseId}-${id}-panel`}
-            tabIndex={actual === id ? 0 : -1}
-            onClick={() => setSearchParams({ pestana: id }, { replace: true })}
-            onKeyDown={handleKeyDown}
-            className={`-mb-px h-11 border-b-2 px-4 text-body font-semibold focus-visible:outline-2 focus-visible:outline-primary ${
-              actual === id ? 'border-primary text-primary' : 'border-transparent text-ink-muted hover:text-ink'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      <div
-        role="tabpanel"
-        id={`${baseId}-${actual}-panel`}
-        aria-labelledby={`${baseId}-${actual}-tab`}
-        className="flex flex-col gap-4"
-      >
-        {actual === 'usuarios' ? <PestanaUsuarios /> : <PestanaSolicitudes />}
+      <div className="flex flex-col gap-4">
+        <Contenido />
       </div>
     </div>
   )
@@ -124,6 +86,11 @@ function PestanaUsuarios() {
   const [accountStatus, setAccountStatus] = useState('')
   const cargar = useCallback(() => getUsuarios({ role, accountStatus }), [role, accountStatus])
   const { data, loading, error, recargar } = useAsync(cargar)
+  // GET /admin/usuarios no trae la aprobación de los técnicos: sale de GET /admin/tecnicos (por userId).
+  const tecnicos = useAsync(getTecnicos)
+  const aprobacion = Object.fromEntries((tecnicos.data ?? []).map((t) => [t.userId, t.approvalStatus]))
+  const porAprobar = (tecnicos.data ?? []).filter((t) => t.approvalStatus === ESTADOS_TECNICO.PENDIENTE).length
+  const usuarios = (data ?? []).map((u) => ({ ...u, approvalStatus: aprobacion[u.id] }))
 
   // { usuario, accion: 'suspender' | 'reactivar', afectadas: null (cargando) | [], enCursoSinDetalle }
   const [pendiente, setPendiente] = useState(null)
@@ -189,9 +156,22 @@ function PestanaUsuarios() {
 
   return (
     <>
-      <p className="text-body text-ink-muted">
-        Aprobá cuentas de técnicos y administrá el acceso de clientes y técnicos.
-      </p>
+      {porAprobar > 0 && (
+        <div className="flex flex-col gap-2 rounded-xl bg-warning-subtle px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-body-sm text-ink">
+            <span className="font-semibold">
+              {porAprobar === 1
+                ? 'Hay 1 técnico esperando aprobación.'
+                : `Hay ${porAprobar} técnicos esperando aprobación.`}
+            </span>{' '}
+            No pueden ver solicitudes hasta que apruebes su cuenta.
+          </p>
+          <Link to="/admin/tecnicos" className="shrink-0 text-body-sm font-semibold text-primary hover:underline">
+            Ver pendientes
+          </Link>
+        </div>
+      )}
+
       <div className="grid gap-4 sm:grid-cols-2 lg:max-w-160">
         <Select
           label="Rol"
@@ -217,7 +197,7 @@ function PestanaUsuarios() {
         {data?.length === 0 ? (
           <EmptyState title="No hay usuarios con estos filtros" />
         ) : (
-          <TablaUsuarios usuarios={data ?? []} onAccion={pedir} />
+          <TablaUsuarios usuarios={usuarios} onAccion={pedir} />
         )}
       </CargaDatos>
 
@@ -350,19 +330,6 @@ function TextoReactivar({ usuario }) {
   )
 }
 
-// Figma: estados "Activo" y "Suspendido" (componente Account-state).
-function EstadoCuenta({ estado }) {
-  return estado === 'SUSPENDED' ? (
-    <Badge className="bg-danger-subtle" dotClassName="bg-danger">
-      Suspendido
-    </Badge>
-  ) : (
-    <Badge className="bg-success-subtle" dotClassName="bg-success">
-      Activo
-    </Badge>
-  )
-}
-
 // Suspender en las cuentas activas y Reactivar en las suspendidas. Las cuentas de admin no tienen acción.
 function AccionCuenta({ usuario, onAccion, className = '' }) {
   if (!ADMINISTRABLE.includes(usuario.role)) return null
@@ -392,7 +359,7 @@ function TablaUsuarios({ usuarios, onAccion }) {
           <li key={u.id} className="flex flex-col gap-1 rounded-xl border border-surface-200 bg-surface-100 p-4">
             <span className="flex items-start justify-between gap-2">
               <span className="text-body font-semibold text-ink">{u.name}</span>
-              <EstadoCuenta estado={u.accountStatus} />
+              <EstadoCuenta estado={estadoDeCuenta(u)} />
             </span>
             <span className="text-body-sm break-all text-ink-muted">{u.email}</span>
             <span className="text-body-sm text-ink-muted">
@@ -435,7 +402,7 @@ function TablaUsuarios({ usuarios, onAccion }) {
                 <td className="px-2 py-4 text-body-sm break-all text-ink">{u.email}</td>
                 <td className="px-2 py-4 text-body-sm text-ink">{ROLE_LABELS[u.role]}</td>
                 <td className="px-2 py-4">
-                  <EstadoCuenta estado={u.accountStatus} />
+                  <EstadoCuenta estado={estadoDeCuenta(u)} />
                 </td>
                 <td className="px-2 py-4 text-body-sm text-ink-muted">
                   {u.createdAt ? formatFechaCorta(u.createdAt) : '—'}

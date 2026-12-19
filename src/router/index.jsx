@@ -14,6 +14,7 @@ import NuevaSolicitud from '../pages/solicitudes/NuevaSolicitud.jsx'
 import SolicitudDetalle from '../pages/solicitudes/SolicitudDetalle.jsx'
 import Solicitudes from '../pages/solicitudes/Solicitudes.jsx'
 import ProtectedRoute from './ProtectedRoute.jsx'
+import RedirigirAdmin from './RedirigirAdmin.jsx'
 import RootRedirect from './RootRedirect.jsx'
 import { ROLES } from './roles.js'
 
@@ -54,7 +55,10 @@ export const router = createBrowserRouter([
           {
             element: <ProtectedRoute roles={[ROLES.ADMIN]} />,
             children: [
-              { path: '/admin', element: <Admin /> },
+              // /admin era la página con pestañas: lleva a Usuarios (o a Solicitudes, si venía con ?pestana=solicitudes).
+              { path: '/admin', element: <RedirigirAdmin /> },
+              { path: '/admin/usuarios', element: <Admin seccion="usuarios" /> },
+              { path: '/admin/solicitudes', element: <Admin seccion="solicitudes" /> },
               { path: '/admin/tecnicos', element: <AdminTecnicos /> },
             ],
           },

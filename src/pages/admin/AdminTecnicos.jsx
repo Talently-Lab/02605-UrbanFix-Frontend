@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import CargaDatos from '../../components/dashboard/CargaDatos.jsx'
+import EstadoCuenta from '../../components/EstadoCuenta.jsx'
+import { estadoDeCuenta } from '../../constants/cuentas.js'
 import Alert from '../../components/ui/Alert.jsx'
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
@@ -11,7 +13,7 @@ import { ESTADOS_TECNICO } from '../../router/roles.js'
 import { getTecnicos, setAprobacion } from '../../services/adminService.js'
 
 const TABS = [
-  { estado: ESTADOS_TECNICO.PENDIENTE, label: 'Pendientes' },
+  { estado: ESTADOS_TECNICO.PENDIENTE, label: 'Por aprobar' },
   { estado: ESTADOS_TECNICO.APROBADO, label: 'Aprobados' },
   { estado: ESTADOS_TECNICO.RECHAZADO, label: 'Rechazados' },
 ]
@@ -65,9 +67,9 @@ export default function AdminTecnicos() {
   const count = (estado) => (tecnicos ?? []).filter((t) => t.approvalStatus === estado).length
 
   return (
-    <section className="mx-auto max-w-4xl p-6">
-      <h1 className="text-h4 text-ink">Aprobación de técnicos</h1>
-      <p className="mt-1 text-body-sm text-ink-muted">
+    <section className="mx-auto max-w-300 px-4 pt-2 pb-8 lg:px-10 lg:pt-4 lg:pb-14">
+      <h1 className="text-h4 text-ink lg:text-h3">Aprobación de técnicos</h1>
+      <p className="mt-2 text-body text-ink-muted">
         Revisá los datos de cada técnico antes de aprobarlo. Solo los técnicos aprobados pueden recibir solicitudes.
       </p>
 
@@ -109,12 +111,17 @@ export default function AdminTecnicos() {
                 key={tecnico.id}
                 className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
               >
-                <div className="text-body-sm">
+                <div className="flex flex-col items-start gap-1 text-body-sm">
+                  <EstadoCuenta estado={estadoDeCuenta(tecnico)} />
                   <p className="font-semibold text-ink">{tecnico.name}</p>
                   <p className="text-ink-muted">{tecnico.email}</p>
-                  <p className="mt-1 text-ink-muted">
-                    {listarEspecialidades(tecnico.specialties.map((e) => e.category))} ·{' '}
-                    {tecnico.neighborhoods.map((b) => b.name).join(', ')}
+                  <p className="text-ink-muted">
+                    {[
+                      listarEspecialidades(tecnico.specialties.map((e) => e.category)),
+                      tecnico.neighborhoods.map((b) => b.name).join(', '),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </p>
                 </div>
                 {tab === ESTADOS_TECNICO.PENDIENTE && (
