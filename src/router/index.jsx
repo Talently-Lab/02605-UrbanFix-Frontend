@@ -16,55 +16,81 @@ import Solicitudes from '../pages/solicitudes/Solicitudes.jsx'
 import ProtectedRoute from './ProtectedRoute.jsx'
 import RedirigirAdmin from './RedirigirAdmin.jsx'
 import RootRedirect from './RootRedirect.jsx'
+import TituloDeRuta from './TituloDeRuta.jsx'
 import { ROLES } from './roles.js'
 
 export const router = createBrowserRouter([
-  { path: '/', element: <RootRedirect /> },
   {
-    element: <AuthLayout />,
+    element: <TituloDeRuta />,
     children: [
-      { path: '/login', element: <Login /> },
-      { path: '/registro', element: <Registro /> },
-    ],
-  },
-  // Requiere sesión, pero solo para técnicos sin aprobar: la propia página redirige al resto.
-  // Tiene su propia barra superior (Figma T0), por eso no va dentro de AuthLayout.
-  { path: '/cuenta-en-revision', element: <CuentaEnRevision /> },
-  {
-    element: <ProtectedRoute />,
-    children: [
+      { path: '/', element: <RootRedirect /> },
       {
-        element: <AppLayout />,
+        element: <AuthLayout />,
         children: [
-          { path: '/panel', element: <Dashboard /> },
-          { path: '/perfil', element: <Perfil /> },
+          { path: '/login', element: <Login />, handle: { titulo: 'Iniciar sesión' } },
+          { path: '/registro', element: <Registro />, handle: { titulo: 'Crear cuenta' } },
+        ],
+      },
+      // Requiere sesión, pero solo para técnicos sin aprobar: la propia página redirige al resto.
+      // Tiene su propia barra superior (Figma T0), por eso no va dentro de AuthLayout.
+      { path: '/cuenta-en-revision', element: <CuentaEnRevision />, handle: { titulo: 'Cuenta en revisión' } },
+      {
+        element: <ProtectedRoute />,
+        children: [
           {
-            element: <ProtectedRoute roles={[ROLES.CLIENTE, ROLES.TECNICO]} />,
+            element: <AppLayout />,
             children: [
-              { path: '/solicitudes', element: <Solicitudes /> },
-              { path: '/solicitudes/:id', element: <SolicitudDetalle /> },
-            ],
-          },
-          {
-            element: <ProtectedRoute roles={[ROLES.CLIENTE]} />,
-            children: [
-              { path: '/solicitudes/nueva', element: <NuevaSolicitud />, handle: { barrasPropias: true } },
-              { path: '/solicitudes/:id/elegir-tecnico', element: <ElegirTecnico /> },
-            ],
-          },
-          {
-            element: <ProtectedRoute roles={[ROLES.ADMIN]} />,
-            children: [
-              // /admin era la página con pestañas: lleva a Usuarios (o a Solicitudes, si venía con ?pestana=solicitudes).
-              { path: '/admin', element: <RedirigirAdmin /> },
-              { path: '/admin/usuarios', element: <Admin seccion="usuarios" /> },
-              { path: '/admin/solicitudes', element: <Admin seccion="solicitudes" /> },
-              { path: '/admin/tecnicos', element: <AdminTecnicos /> },
+              { path: '/panel', element: <Dashboard />, handle: { titulo: 'Inicio' } },
+              { path: '/perfil', element: <Perfil />, handle: { titulo: 'Mi perfil' } },
+              {
+                element: <ProtectedRoute roles={[ROLES.CLIENTE, ROLES.TECNICO]} />,
+                children: [
+                  { path: '/solicitudes', element: <Solicitudes />, handle: { titulo: 'Solicitudes' } },
+                  {
+                    path: '/solicitudes/:id',
+                    element: <SolicitudDetalle />,
+                    handle: { titulo: 'Detalle de la solicitud' },
+                  },
+                ],
+              },
+              {
+                element: <ProtectedRoute roles={[ROLES.CLIENTE]} />,
+                children: [
+                  {
+                    path: '/solicitudes/nueva',
+                    element: <NuevaSolicitud />,
+                    handle: { barrasPropias: true, titulo: 'Nueva solicitud' },
+                  },
+                  {
+                    path: '/solicitudes/:id/elegir-tecnico',
+                    element: <ElegirTecnico />,
+                    handle: { titulo: 'Elegir técnico' },
+                  },
+                ],
+              },
+              {
+                element: <ProtectedRoute roles={[ROLES.ADMIN]} />,
+                children: [
+                  // /admin era la página con pestañas: lleva a Usuarios (o a Solicitudes, si venía con ?pestana=solicitudes).
+                  { path: '/admin', element: <RedirigirAdmin /> },
+                  {
+                    path: '/admin/usuarios',
+                    element: <Admin seccion="usuarios" />,
+                    handle: { titulo: 'Gestión de usuarios' },
+                  },
+                  {
+                    path: '/admin/solicitudes',
+                    element: <Admin seccion="solicitudes" />,
+                    handle: { titulo: 'Solicitudes' },
+                  },
+                  { path: '/admin/tecnicos', element: <AdminTecnicos />, handle: { titulo: 'Aprobación de técnicos' } },
+                ],
+              },
             ],
           },
         ],
       },
+      { path: '*', element: <NotFound />, handle: { titulo: 'Página no encontrada' } },
     ],
   },
-  { path: '*', element: <NotFound /> },
 ])

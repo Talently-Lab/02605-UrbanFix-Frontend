@@ -26,11 +26,12 @@ function fechaTrabajo(t) {
     return `En curso desde el ${formatFechaCorta(t.startedAt)}`
   if (t.completedAt) return `Completado el ${formatFechaCorta(t.completedAt)}`
   if (t.cancelledAt) return `Cancelado el ${formatFechaCorta(t.cancelledAt)}`
-  return `Aceptado el ${formatFechaCorta(t.acceptedAt)}`
+  // Sin ninguna de esas fechas, la tarjeta muestra la de creación.
+  return t.acceptedAt ? `Aceptado el ${formatFechaCorta(t.acceptedAt)}` : undefined
 }
 
 // /solicitudes del técnico: las solicitudes para revisar (con Aceptar y Rechazar), el trabajo activo (con
-// Iniciar o Completar) y el historial. PROVISORIO: no hay Figma de esta pantalla; sigue el estilo de T1.
+// Iniciar o Completar) y el historial. Sigue el Figma "Solicitudes del técnico" (con y sin trabajo activo).
 export default function SolicitudesTecnico() {
   const paraRevisar = useAsync(getSolicitudesParaRevisar)
   const trabajos = useAsync(getMisTrabajos)

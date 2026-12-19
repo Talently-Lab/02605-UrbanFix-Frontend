@@ -50,7 +50,10 @@ export default function DashboardCliente() {
   const { user } = useAuth()
   const { data, loading, error, recargar } = useAsync(getMisSolicitudes)
   // Cuando vence una oferta con la pantalla abierta, se actualiza el aviso de la solicitud pendiente.
-  useRecargarAlVencer((data ?? []).map((s) => s.offerExpiresAt), recargar)
+  useRecargarAlVencer(
+    (data ?? []).map((s) => s.offerExpiresAt),
+    recargar,
+  )
   const solicitudes = data ?? []
   const vacio = !loading && solicitudes.length === 0
   const aviso = useAvisoDeNavegacion()
@@ -192,7 +195,7 @@ function ConSolicitudes({ solicitudes }) {
 
       <ResumenEstados estados={resumen} />
 
-      <div className="grid items-start gap-10 lg:grid-cols-[1fr_20.25rem] lg:gap-4">
+      <div className="grid items-start gap-10 xl:grid-cols-[minmax(0,1fr)_20.25rem] xl:gap-4">
         <Seccion titulo="Solicitudes recientes" action={<VerTodas to="/solicitudes" />}>
           <ListaRecientes solicitudes={recientes} />
         </Seccion>

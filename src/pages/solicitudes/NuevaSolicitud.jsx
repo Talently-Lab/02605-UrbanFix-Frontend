@@ -279,7 +279,7 @@ function PasoDetalles({
         Cuanto más claro lo describas, más fácil le va a ser al técnico revisar tu solicitud.
       </Encabezado>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[1fr_19.9375rem]">
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_19.9375rem]">
         <form
           onSubmit={onSubmit}
           onBlur={onBlur}
@@ -447,7 +447,7 @@ function PasoTecnico({
       </Encabezado>
 
       {/* Celular: el resumen de la solicitud va arriba de las tarjetas, compacto. */}
-      <div className="flex flex-col gap-3 rounded-xl border border-surface-200 bg-surface-50 px-5 py-4 lg:hidden">
+      <div className="flex flex-col gap-3 rounded-xl border border-surface-200 bg-surface-50 px-5 py-4 xl:hidden">
         <p className="text-caption text-ink-muted">TU SOLICITUD</p>
         <div>
           <p className="text-h5 text-primary">{servicio}</p>
@@ -456,7 +456,7 @@ function PasoTecnico({
         </div>
       </div>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[1fr_19.9375rem]">
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_19.9375rem]">
         <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4 lg:pb-4">
           {formError && <Alert variant="error">{formError}</Alert>}
 
@@ -519,7 +519,7 @@ function Resumen({ values, servicio, barrio, paso }) {
   ]
 
   return (
-    <aside className="hidden flex-col gap-4 lg:flex">
+    <aside className="hidden flex-col gap-4 xl:flex">
       <section className="flex flex-col gap-4 rounded-xl border border-surface-200 bg-surface-100 p-6">
         <h2 className="text-h5 text-ink">Tu solicitud</h2>
         <dl className="flex flex-col gap-3">

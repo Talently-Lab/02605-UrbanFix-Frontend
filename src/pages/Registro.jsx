@@ -120,7 +120,7 @@ export default function Registro() {
               return (
                 <label
                   key={value}
-                  className={`flex cursor-pointer flex-col gap-1 rounded-[10px] p-4 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary lg:px-6 ${
+                  className={`relative flex cursor-pointer flex-col gap-1 rounded-[10px] p-4 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary lg:px-6 ${
                     elegido
                       ? 'border-2 border-primary bg-primary text-sobre-oscuro'
                       : 'border border-border bg-surface-100 text-ink hover:bg-surface-50'

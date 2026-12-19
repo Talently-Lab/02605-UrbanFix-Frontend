@@ -34,7 +34,7 @@ export default function SolicitudCard({
         to ? 'transition-colors hover:border-border has-focus-visible:outline-2 has-focus-visible:outline-primary' : ''
       }`}
     >
-      <header className="flex items-start justify-between gap-3">
+      <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           {icono && (
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-primary-subtle lg:h-12 lg:w-12">

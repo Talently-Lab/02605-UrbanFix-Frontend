@@ -17,7 +17,7 @@ export default function EspecialidadesChips({ value, onChange, error }) {
           return (
             <label
               key={codigo}
-              className={`flex h-11 cursor-pointer items-center gap-2 rounded-full border-[1.5px] px-4 text-body-sm font-semibold text-ink transition-colors has-focus-visible:outline-2 has-focus-visible:outline-primary ${
+              className={`relative flex h-11 cursor-pointer items-center gap-2 rounded-full border-[1.5px] px-4 text-body-sm font-semibold text-ink transition-colors has-focus-visible:outline-2 has-focus-visible:outline-primary ${
                 elegida ? 'border-primary bg-primary-subtle' : 'border-surface-50 bg-surface-50 hover:border-border'
               }`}
             >
