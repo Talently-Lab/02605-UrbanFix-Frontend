@@ -156,9 +156,6 @@ function PestanaUsuarios() {
 
   return (
     <>
-      <p className="text-body text-ink-muted">
-        Aprobá cuentas de técnicos y administrá el acceso de clientes y técnicos.
-      </p>
       {porAprobar > 0 && (
         <div className="flex flex-col gap-2 rounded-xl bg-warning-subtle px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-body-sm text-ink">
